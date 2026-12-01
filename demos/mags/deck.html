@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaGS (ICCV 2025 Highlight) — 3b1b 深度交互精讲</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="./deck-engine.css" />
+  <style>
+    .why-bar {
+      font-size: 12.8px; color: #f2c94c; background: rgba(242,201,76,0.08);
+      border-left: 3px solid var(--c-method); padding: 6px 12px; border-radius: 0 8px 8px 0;
+      line-height: 1.45;
+    }
+    .quote-summary {
+      font-size: 11.8px; color: var(--ink-muted); background: rgba(88,166,255,0.06);
+      border-left: 3px solid var(--c-input); padding: 6px 12px; border-radius: 0 8px 8px 0;
+      line-height: 1.45;
+    }
+    .quote-summary strong { color: var(--ink); }
+    .quote-summary em { color: #b9d6ff; font-style: italic; }
+    .split-stage {
+      width: 100%; height: 100%; padding: 12px 16px; display: grid;
+      grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: center; overflow-y: auto;
+    }
+    .img-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+    .img-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px; text-align: center;
+    }
+    .img-card img { width: 100%; max-height: 205px; object-fit: contain; border-radius: 6px; background: #000; }
+    .img-card .cap { font-size: 12px; margin-top: 6px; color: var(--ink-muted); }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+    .mini-table th, .mini-table td { padding: 5px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+    .mini-table th { color: var(--ink-muted); font-weight: 600; }
+    .mini-table tr.hl td { color: var(--c-target); font-weight: 650; background: rgba(46,196,182,0.08); }
+    .card-list { display: flex; flex-direction: column; gap: 8px; }
+    .info-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 11px; font-size: 12.2px; line-height: 1.48;
+    }
+    .info-card b { color: var(--ink); }
+    .net-grid {
+      width: 100%; height: 100%; padding: 12px 16px; display: grid;
+      grid-template-columns: 1.12fr 1fr; gap: 14px; align-items: stretch; overflow-y: auto;
+    }
+    .net-box { position: relative; min-height: 240px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: rgba(13,17,23,0.55); }
+    .net-box canvas { width: 100%; height: 100%; display: block; }
+    .orbit-hint {
+      position: absolute; bottom: 10px; left: 12px; font-size: 11.5px; color: var(--ink-muted);
+      background: rgba(13,17,23,0.78); border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px;
+      pointer-events: none;
+    }
+    .ptag {
+      font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-right: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ptag-learn { background: rgba(46,196,182,0.16); color: var(--c-target); }
+    .ptag-net   { background: rgba(242,201,76,0.16); color: var(--c-method); }
+    .ptag-ana   { background: rgba(188,140,255,0.16); color: var(--c-time); }
+    .ptag-in    { background: rgba(88,166,255,0.16); color: var(--c-input); }
+    @media (max-width: 860px) { .split-stage, .net-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck">
+    <div class="slides" id="slides">
+
+      <!-- SLIDE 1: Act 1 Tags, Positioning & Core Tension -->
+      <section class="slide active" data-id="s1" data-beats="3" data-title="Act 1 · 标签、定位与核心矛盾">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 1 · 定位与动机</span>
+            <div class="tag-row">
+              <span class="tag-pill">ICCV 2025 Highlight</span>
+              <span class="tag-pill">重建 + 物理仿真</span>
+              <span class="tag-pill">软结构约束（吸附）</span>
+              <span class="tag-pill">单目 4DV</span>
+              <span class="tag-pill">Mesh-3DGS</span>
+            </div>
+            <h1 class="slide-title">MaGS：重建要“自由”，仿真要“结构”——二者如何兼得？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+        <div class="stage"><canvas id="canvas-s1"></canvas></div>
+        <div class="formula-strip">
+          <div class="formula-main"><div class="beat-caption" id="s1-caption" style="max-width:100%;"></div></div>
+          <div class="quote-summary">
+            <strong>Act 1 原文总结 (Sec. 1)：</strong>
+            <em>"reconstruction requires a flexible 3D representation adaptable to diverse scenes, whereas simulation necessitates a structured representation to model deformation policies effectively."</em>
+            —— 重建追求自由拟合，仿真依赖连续网格；MaGS 让高斯“吸附漫游”在网格附近，兼得二者。
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: Act 2 Prior Gaps (Concise with Real Paper Asset) -->
+      <section class="slide" data-id="s2" data-beats="2" data-title="Act 2 · 前人三大短板（实图对比）">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 2 · 前人不足</span>
+            <h1 class="slide-title">前人方法为何顾此失彼？SC-GS 断裂 vs DG-Mesh 死绑 vs TSDF 断链</h1>
+          </div>
+          <span class="badge badge-paper">[PAPER_ASSET · Fig. compare_simu]</span>
+        </div>
+        <div class="stage">
+          <div class="split-stage">
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-error);">
+                <b>1. 稀疏控制点（SC-GS / D-MiSo）：</b>无连续表面拓扑，大形变编辑时出现<b>表面断裂</b>（右图）。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>2. 网格刚性死绑（DG-Mesh / SplattingAvatar）：</b>高斯钉死在粗糙面片上，渲染 PSNR 暴跌（DG-Mesh 仅 $29.88\text{ dB}$）。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-time);">
+                <b>3. 逐帧 TSDF 提网（DynaSurfGS / Dynamic 2DGS）：</b>每帧独立重建，<b>丢失跨帧面片 ID 对应</b>，面片数高达 $1.4\times 10^6+$，无法把学到的运动规律迁移到新仿真。
+              </div>
+            </div>
+            <div class="img-compare">
+              <div class="img-card"><img src="./assets/scgs_fracture.png" alt="SC-GS fracture" /><div class="cap" style="color:var(--c-error);">SC-GS：大形变编辑表面撕裂</div></div>
+              <div class="img-card"><img src="./assets/mags_simu.png" alt="MaGS simulation" /><div class="cap" style="color:var(--c-target);">MaGS：连续网格引导纹理完整</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 2 原文总结 (Sec. 4.5)：</strong>
+            <em>"MaGS offers three key advantages: 1) continuous mesh for simulation; 2) allows Gaussians to roam along the mesh surface; 3) preserves mesh continuity across frames, ensuring consistent point-and-facet correspondence over time."</em>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: Act 3.1 Two-Level Formula Audit + Interactive 3D Hover -->
+      <section class="slide" data-id="s3" data-beats="3" data-title="Act 3.1 · 3D 吸附表示：公式分块+逐变量来源审计">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.1 · 两级公式审计</span>
+            <h1 class="slide-title">3D 吸附与 Hover 公式精解：$f$ 是训练的吗？每一块、每一项怎么来？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 3D 可拖拽]</span>
+        </div>
+
+        <div class="why-bar">
+          <strong>先回答最关键的问题：</strong>$f(\cdot)$、法向 $\mathbf{n}_j$、缩放因子 $l_j$ <strong>全部是解析几何公式，不参与训练！</strong>真正被反向传播训练的是每个高斯的逻辑坐标 $\mathbf{w}_i$（学习率 $1.6\times 10^{-4}$）。
+        </div>
+
+        <div class="stage">
+          <canvas id="canvas-s3"></canvas>
+          <div class="stage-controls">
+            <span>悬停 $w_{i_3}$</span>
+            <input type="range" id="s3-hover" min="0" max="1" step="0.01" value="0.62" />
+            <span id="s3-hover-val">0.62</span>
+          </div>
+          <div class="orbit-hint">🖱 鼠标拖拽 360° 旋转 3D 曲面网格与悬浮 3D 高斯椭球</div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned} \color{#2ec4b6}{\boldsymbol{\mu}_i} &= \underbrace{\color{#bc8cff}{f}\!\left(\color{#2ec4b6}{\mathbf{w}_i}, \color{#58a6ff}{\mathbf{v}_{j_1}}, \color{#58a6ff}{\mathbf{v}_{j_2}}, \color{#58a6ff}{\mathbf{v}_{j_3}}\right)}_{\text{块 A：面片内切向定位（跟随网格）}} + \underbrace{\color{#f2c94c}{w_{i_3}}\,\color{#bc8cff}{\mathbf{n}_j}\,\color{#bc8cff}{l_j}}_{\text{块 B：法向悬停偏移（补高频凹凸）}} \\ \color{#bc8cff}{f}(\mathbf{w},\mathbf{x},\mathbf{y},\mathbf{z}) &= w_1\mathbf{x} + w_2\mathbf{y} + (1-w_1-w_2)\mathbf{z}, \qquad \color{#bc8cff}{l_j} = \frac{\|\overrightarrow{\mathbf{v}_{j_1}\mathbf{v}_{j_2}}\|\,\|\overrightarrow{\mathbf{v}_{j_1}\mathbf{v}_{j_3}}\|}{\|\overrightarrow{\mathbf{v}_{j_1}\mathbf{v}_{j_2}} \times \overrightarrow{\mathbf{v}_{j_1}\mathbf{v}_{j_3}}\|} \end{aligned}"></div>
+            <div class="beat-caption" id="s3-caption"></div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color:var(--c-time)"><span class="ptag ptag-ana">解析·不训练</span><span class="sym-name">$f(\cdot)$</span><span class="sym-desc">闭式重心线性插值（非神经网络）</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-target)"><span class="ptag ptag-learn">可学习参数</span><span class="sym-name">$\mathbf{w}_i=(w_{i_1},w_{i_2},w_{i_3})^\top$</span><span class="sym-desc">随机初始化，梯度直接优化切向+悬停</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-input)"><span class="ptag ptag-in">外部/精修输入</span><span class="sym-name">$\mathbf{v}_{j_{1:3}}$</span><span class="sym-desc">粗网格顶点（随后由 RMD-Net 精修）</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-time)"><span class="ptag ptag-ana">解析·不训练</span><span class="sym-name">$\mathbf{n}_j, l_j$</span><span class="sym-desc">由顶点叉积算出；$l_j$ 为两边长之积÷两倍面积，按面片尺寸自适应归一化悬停高度</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: Act 3.2A Why Timestamp t Fails in Simulation -->
+      <section class="slide" data-id="s4" data-beats="3" data-title="Act 3.2A · 深度剖析：为何抛弃时间戳 t？">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-error);background:rgba(255,107,107,0.14);border-color:rgba(255,107,107,0.35);">Act 3.2A · 范式深挖</span>
+            <h1 class="slide-title">为什么传统 4DGS 的时间戳 $t$ 在新仿真中必然失效？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+        <div class="why-bar">
+          <strong>核心症结：</strong>Deformable-GS 等旧方法学的是 $t \mapsto \text{形变}$，只能回放视频。一旦物理引擎（ARAP / Blender / Taichi）把物体拉出<strong>视频未见的新姿态</strong>，根本不存在对应的 $t$！
+        </div>
+        <div class="stage"><canvas id="canvas-s4"></canvas></div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned} \text{前人方法:}\quad (\delta\boldsymbol{\mu},\delta\mathbf{q},\delta\mathbf{s}) &= \mathbb{D}\!\left(\mathbb{E}_p(\boldsymbol{\mu}_g),\; \color{#ff6b6b}{\mathbb{E}_t(t)}\right) \quad \text{（新姿态无 } t \text{ 可输入）} \\ \text{MaGS 范式:}\quad (\color{#bc8cff}{\mathcal{E}_{\mathrm{M}}},\color{#bc8cff}{\mathcal{E}_{\mathrm{V}}}) &= \mathrm{MPE}\!\left(\color{#58a6ff}{\mathcal{H}},\; \color{#58a6ff}{\mathcal{N}}\right) \quad \text{（任意新 3D 网格均可直接编码）} \end{aligned}"></div>
+            <div class="beat-caption" id="s4-caption"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: Act 3.2B Open-Box Architectures (From Appendix A) -->
+      <section class="slide" data-id="s5" data-beats="3" data-title="Act 3.2B · 开盒三网络：Appendix 真实架构与计算流">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.2B · 网络开盒 (Appendix A)</span>
+            <h1 class="slide-title">MaGS 原创三网络内部架构：$E=10$ 位置编码 + $D=8$ 跳连 MLP</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 均为本文提出]</span>
+        </div>
+
+        <div class="stage">
+          <div class="net-grid">
+            <div class="net-box"><canvas id="canvas-s5"></canvas></div>
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-time);">
+                <b>① MPE-Net（本文提出 · 姿态编码器）：</b><br/>
+                <span class="ptag ptag-ana">位置编码</span> 对每个顶点 $\mathbf{v}$ 做 $E=10$ 阶正余弦编码 $\Phi(\mathbf{v})=[\mathbf{v},\sin(2^0\mathbf{v}),\cos(2^0\mathbf{v}),\dots,\cos(2^{10}\mathbf{v})]$ 直接得到逐顶点特征 $\mathcal{E}_{\mathrm{V}}$；<br/>
+                <span class="ptag ptag-net">可训练 FC+ReLU</span> 将泊松盘采样的控制顶点 $\mathcal{H}$ 与法向 $\mathcal{N}$ 的编码送入全连接层 + ReLU，汇聚出全局姿态嵌入 $\mathcal{E}_{\mathrm{M}}$。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-target);">
+                <b>② RMD-Net（本文提出 · 网格精修 + 外观增量）：</b><br/>
+                <span class="ptag ptag-net">$D=8$ 层 MLP + L4 跳连</span> 输入拼接 $(\mathcal{E}_{\mathrm{M}}, \mathcal{E}_{\mathrm{V}_i})$，经前 4 层 FC+ReLU 后在<strong>第 4 层拼接原始输入（Skip Connection）</strong>，再经后续层分出 <b>5 个独立 FC 输出头</b>，预测 $(\Delta\mathbf{v}, \Delta\mathbf{q}, \Delta\mathbf{s}, \Delta\sigma, \Delta\mathbf{c})_i$。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>③ RGD-Net（本文提出 · 高斯面片内漫游）：</b><br/>
+                <span class="ptag ptag-net">同构 $D=8$ 层跳连 MLP</span> 与 RMD-Net 架构相同，但输入改为 $(\mathcal{E}_{\mathrm{M}}, \mathcal{E}_{\mathrm{V}_{1:3}}, \mathbf{w}_i)$，末端仅用 <b>1 个输出头</b>预测逻辑坐标位移 $\Delta\mathbf{w}_i\in\mathbb{R}^3$。
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="beat-caption" id="s5-caption" style="max-width:100%;"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: Act 3.3 3D Deforming Facet & Final Deformed Gaussians -->
+      <section class="slide" data-id="s6" data-beats="2" data-title="Act 3.3 · 3D 网格形变与高斯参数耦合计算">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.3 · 3D 参数耦合</span>
+            <h1 class="slide-title">面片拉伸弯曲时，高斯 5 项参数如何由“解析几何 + 网络增量”耦合算出？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 3D 可拖拽]</span>
+        </div>
+        <div class="why-bar">
+          <strong>逐项物理含义：</strong>$\Delta l_j = l'_j/l_j$ <span class="ptag ptag-ana">解析</span> 随面片拉伸自动放大高斯防止破洞；$\Delta\mathbf{n}_j$ <span class="ptag ptag-ana">解析</span> 随面片法向旋转高斯朝向；$f(\mathbf{w}'_i, \Delta\cdot_{j_{1:3}})$ <span class="ptag ptag-net">RMD插值</span> 叠加视频学到的细微皱褶与阴影变化。
+        </div>
+        <div class="stage">
+          <canvas id="canvas-s6"></canvas>
+          <div class="orbit-hint">🖱 鼠标拖拽 360° 观察 3D 面片伸缩与 3D 高斯椭球同步变形</div>
+        </div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned} \mathbf{w}'_i &= \mathbf{w}_i + \color{#f2c94c}{\Delta\mathbf{w}_i}, \quad \mathbf{v}'_j = \mathbf{v}_j + \color{#2ec4b6}{\Delta\mathbf{v}_j}, \quad \boldsymbol{\mu}'_i = f(\mathbf{w}'_i, \mathbf{v}'_{j_{1:3}}) + w'_{i_3}\mathbf{n}'_j l'_j \\ \mathbf{s}'_i &= \underbrace{\color{#bc8cff}{\Delta l_j}}_{\text{解析缩放}}\cdot \underbrace{f(\mathbf{w}'_i,\color{#2ec4b6}{\Delta\mathbf{s}_{j_{1:3}}})}_{\text{RMD微调}}\odot\mathbf{s}_i, \qquad \mathbf{q}'_i = \underbrace{\color{#bc8cff}{\Delta\mathbf{n}_j}}_{\text{解析旋转}}\cdot \underbrace{f(\mathbf{w}'_i,\color{#2ec4b6}{\Delta\mathbf{q}_{j_{1:3}}})}_{\text{RMD微调}}\cdot\mathbf{q}_i \end{aligned}"></div>
+            <div class="beat-caption" id="s6-caption"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: Act 3.4 Training Deep-Dive (What / Why / How + Interactive Evolution!) -->
+      <section class="slide" data-id="s7" data-beats="3" data-title="Act 3.4 · 训练全景：训练什么？为什么？如何随迭代演化？">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.4 · 训练机制与动力学</span>
+            <h1 class="slide-title">训练全景：到底在训什么？Loss 怎么反传？场景如何一步步变清晰？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 训练动力学]</span>
+        </div>
+
+        <div class="stage">
+          <div class="net-grid">
+            <div class="net-box">
+              <canvas id="canvas-s7"></canvas>
+              <div class="stage-controls">
+                <span>训练步数</span>
+                <input type="range" id="s7-iter" min="0" max="40000" step="200" value="0" />
+                <span id="s7-iter-val">0</span>
+              </div>
+            </div>
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-target);">
+                <b>1. 到底在训练什么？（可训练 $\Theta$ vs. 不训练）</b><br/>
+                <span class="ptag ptag-net">训网络权重</span> $\theta_{\mathrm{MPE}}, \theta_{\mathrm{RMD}}, \theta_{\mathrm{RGD}}$；<br/>
+                <span class="ptag ptag-learn">训高斯属性</span> 每面片随机初始化 $50$ 个高斯的 $\mathbf{w}_i$（$lr: 1.6\times10^{-4}\to1.6\times10^{-6}$）、$\mathbf{s}_i$（$5\times10^{-3}$）、$\mathbf{q}_i$（$10^{-3}$）、$\sigma_i$（$5\times10^{-2}$）、$\mathbf{c}_i$（$2.5\times10^{-3}$）；<br/>
+                <span class="ptag ptag-ana">不训练</span> $f(\cdot), \mathbf{n}_j, l_j, \Delta l_j, \Delta\mathbf{n}_j$（全为解析计算）与粗引导网格输入 $\mathbf{v}_j$。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>2. 为什么训练 &amp; Loss 逐项拆解（Appendix B）</b><br/>
+                $\mathcal{L} = 0.8\,\mathcal{L}_{\mathrm{L1}} + 0.2\,\mathcal{L}_{\mathrm{SSIM}}$（$\lambda_{\mathrm{ssim}}=0.2$，batch $=2$，共 $40\text{k}$ 步）。<br/>
+                $\mathcal{L}_{\mathrm{L1}}$ 迫使像素颜色对齐真值帧，$\mathcal{L}_{\mathrm{SSIM}}$ 抑制模糊、逼出高频纹理；误差经可微光栅化生成梯度 $\nabla\mathcal{L}$，同时拉动 RMD 精修粗糙网格顶点、拉动 RGD 与 $\mathbf{w}_i$ 让高斯漫游悬停贴合表面！
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-input);">
+                <b>3. 增密与重置策略（如何变密变锐？）</b><br/>
+                第 $100\text{–}15\text{k}$ 步对梯度 $>2\times10^{-4}$ 的区域执行高斯增密（Densification），每 $3\text{k}$ 步重置不透明度清除漂浮噪点。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 3 原文总结 (Sec. 4.3 &amp; Alg. 1)：</strong>
+            <em>"Since the entire process is differentiable, we can jointly optimize MPE-Net, RMD-Net, RGD-Net, and the Mesh-adsorbed Gaussians through backpropagation based on rendering errors."</em>
+            —— 拖动左侧滑块（或点击下一步）直观观察重建场景从 $0 \to 15\text{k} \to 40\text{k}$ 步的收敛过程！
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: Act 4.1 Metrics Intuition -->
+      <section class="slide" data-id="s8" data-beats="2" data-title="Act 4.1 · 测评指标直觉：CD vs EMD">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-target);background:rgba(46,196,182,0.14);border-color:rgba(46,196,182,0.35);">Act 4.1 · 指标直觉</span>
+            <h1 class="slide-title">看表前先懂指标：Chamfer Distance ($\mathrm{CD}$) 与 $\mathrm{EMD}$ 到底差在哪？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+        <div class="stage"><canvas id="canvas-s8"></canvas></div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned} \mathrm{CD}(\mathbf{P},\mathbf{Q}) &= \tfrac{1}{|\mathbf{P}|}\sum_{\mathbf{p}\in\mathbf{P}}\min_{\mathbf{q}\in\mathbf{Q}}\|\mathbf{p}-\mathbf{q}\|_2^2 + \tfrac{1}{|\mathbf{Q}|}\sum_{\mathbf{q}\in\mathbf{Q}}\min_{\mathbf{p}\in\mathbf{P}}\|\mathbf{q}-\mathbf{p}\|_2^2 \\ \mathrm{EMD}(\mathbf{P},\mathbf{Q}) &= \min_{\phi:\mathbf{P}\to\mathbf{Q}}\tfrac{1}{|\mathbf{P}|}\sum_{\mathbf{p}\in\mathbf{P}}\|\mathbf{p}-\phi(\mathbf{p})\|_2 \end{aligned}"></div>
+            <div class="beat-caption" id="s8-caption"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: Act 4.2 Quantitative Results, Real Visuals & Ablation -->
+      <section class="slide" data-id="s9" data-beats="2" data-title="Act 4.2 · 三大基准、消融与 70.18 FPS 实测">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-target);background:rgba(46,196,182,0.14);border-color:rgba(46,196,182,0.35);">Act 4.2 · 实验与消融</span>
+            <h1 class="slide-title">三大基准 SOTA：$981$ 面片、$47.6$ 分钟训练、$70.18\text{ FPS}$ 实时渲染</h1>
+          </div>
+          <span class="badge badge-paper">[PAPER_ASSET · Tables 1–4 &amp; Appendix G]</span>
+        </div>
+        <div class="stage">
+          <div class="split-stage">
+            <div class="card-list">
+              <div class="info-card">
+                <b>DG-Mesh 几何+渲染基准（RTX 4090，$400\times 400$）</b>
+                <table class="mini-table" style="margin-top:5px;">
+                  <thead><tr><th>Method</th><th>PSNR$\uparrow$</th><th>EMD$\downarrow$</th><th>CD$\downarrow$</th><th>Time$\downarrow$</th><th>Faces</th></tr></thead>
+                  <tbody>
+                    <tr><td>DG-Mesh</td><td>31.43</td><td>0.1192</td><td>0.6022</td><td>89.3m</td><td>170,232</td></tr>
+                    <tr><td>Dynamic 2DGS</td><td>36.40</td><td>0.1260</td><td><b>0.5254</b></td><td>72.7m</td><td>1,419,454</td></tr>
+                    <tr class="hl"><td>MaGS (Ours)</td><td>40.76</td><td>0.1106</td><td>0.6662</td><td>47.6m</td><td>981</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="info-card">
+                <b>D-NeRF 消融 &amp; PeopleSnapshot &amp; 渲染速度</b>
+                <table class="mini-table" style="margin-top:5px;">
+                  <thead><tr><th>消融配置 (D-NeRF)</th><th>PSNR$\uparrow$</th><th>变化</th><th>核心结论</th></tr></thead>
+                  <tbody>
+                    <tr><td>w/o RMD &amp; RGD</td><td>41.14</td><td>$-2.92$ ($-6.6\%$)</td><td>仅靠粗网格严重受限</td></tr>
+                    <tr><td>w/o Gaussian Hover</td><td>41.87</td><td>$-2.19$ ($-5.0\%$)</td><td>法向悬停释放高频细节</td></tr>
+                    <tr><td>w/o RGD-Net</td><td>42.98</td><td>$-1.08$ ($-2.4\%$)</td><td>切向漫游消除死绑误差</td></tr>
+                    <tr class="hl"><td>MaGS Full</td><td>44.06</td><td>$+0.75$ vs SC-GS</td><td>$70.18\text{ FPS}$ ($151\text{k}$ 高斯)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card-list">
+              <div class="img-compare" style="grid-template-columns:1fr 1fr 1fr;">
+                <div class="img-card"><img src="./assets/duck_gt.png" alt="GT" /><div class="cap">Ground Truth</div></div>
+                <div class="img-card"><img src="./assets/duck_dgmesh.png" alt="DG-Mesh" /><div class="cap">DG-Mesh (17万面)</div></div>
+                <div class="img-card"><img src="./assets/duck_mags.png" alt="MaGS" /><div class="cap" style="color:var(--c-target);">MaGS (981面)</div></div>
+              </div>
+              <div class="info-card">
+                <b>为什么 $\mathrm{CD}$ 略高于 Dynamic 2DGS，但 $\mathrm{EMD}$ 与 $\mathrm{PSNR}$ 大胜？</b><br/>
+                MaGS 仅用 $981$ 个连续面片（少 $1400\times$）承担拓扑骨架，把高频几何与纹理交给 $151\text{k}$ 个悬停漫游高斯——兼顾轻量物理仿真与高保真渲染。
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 4 原文总结 (Sec. 5.2 &amp; Appendix G)：</strong>
+            <em>"using only 981 mesh faces compared to 170,232 for DG-Mesh and 1,419,454 for Dynamic 2D Gaussians... On average, MaGS achieves an FPS of 70.18 with 151k Gaussians across all scenes."</em>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: Act 5 Limitations (Self-Critique + Torus2Sphere + [NEEDS_REPRO]) -->
+      <section class="slide" data-id="s10" data-beats="1" data-title="Act 5 · 局限性批判（从作者自评发散）与待复现槽位">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-error);background:rgba(255,107,107,0.14);border-color:rgba(255,107,107,0.35);">Act 5 · 批判与边界</span>
+            <h1 class="slide-title">局限性：从作者自评（含 Appendix 拓扑变化说明）发散 + 待复现槽位</h1>
+          </div>
+          <span class="badge badge-repro">[NEEDS_REPRO]</span>
+        </div>
+        <div class="stage">
+          <div class="split-stage">
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-error);">
+                <b>作者自评（Sec. 6 &amp; Appendix F）：</b><br/>
+                ① <b>多物体交互困难</b>（multi-object interaction）；<br/>
+                ② <b>强依赖多视角视频覆盖</b>来重建可靠初始网格；<br/>
+                ③ Appendix F 坦承因<strong>拓扑变化（如 Torus2Sphere 场景）</strong>破坏跨帧顶点-面片对应，已将该场景从主表排除。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>进一步批判发散：</b><br/>
+                ④ <b>极端 OOD 姿态泛化风险</b>：MPE-Net 仅见过视频内姿态分布，剧烈未见扭曲下 RMD/RGD 可能发散；<br/>
+                ⑤ <b>$47.6$ 分钟单场景优化</b>：仍属 per-scene 优化，尚未前馈化。
+              </div>
+            </div>
+            <div class="repro-card" style="width:100%;">
+              <h3>⚠ 待复现失效边界槽位（绝不编造）</h3>
+              <div class="repro-grid">
+                <div class="repro-item"><div class="k">验证目的</div><div class="v">实测 MaGS 在<strong>视角受限单目视频</strong>与<strong>多物体碰撞</strong>下的网格塌陷与高斯漂移。</div></div>
+                <div class="repro-item"><div class="k">复现配置</div><div class="v">官方代码 <code>github.com/wcwac/MaGS</code>；输入稀疏视角视频（$&lt;30^\circ$）或双物体接触序列。</div></div>
+                <div class="repro-item"><div class="k">重点观察</div><div class="v">背面 TSDF 破洞导致的吸附失效、大幅 ARAP 拉伸下 RGD-Net 是否产生悬浮噪点。</div></div>
+                <div class="repro-item"><div class="k">替换路径</div><div class="v">复现后放入 <code>assets/repro_ood_failure.mp4</code> 直接替换本槽位。</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 5 原文总结 (Sec. 6 Limitations)：</strong>
+            <em>"Despite these successes, MaGS has limitations: 1) it struggles with multi-object interaction scenarios; 2) it requires video data with diverse viewpoints for reliable mesh construction."</em>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="btnPrev">← 上一步</button>
+    <span id="slideCounter">1 / 10</span>
+    <div class="beat-dots" id="beatDots"></div>
+    <button class="nav-btn" id="btnReplay">↻ 重播</button>
+    <button class="nav-btn" id="btnNotes">✎ 反馈</button>
+    <button class="nav-btn" id="btnNext">下一步 →</button>
+  </div>
+
+  <aside class="notes-drawer" id="notesDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:14px;">迭代反馈笔记</strong>
+      <button class="nav-btn" id="btnCloseNotes">✕</button>
+    </div>
+    <textarea id="notesText" placeholder="按 T 捕获 [Slide X · Beat Y] 定位并写修改意见..."></textarea>
+    <div class="notes-actions">
+      <button class="primary" id="btnCapture">+ 捕获当前页 (T)</button>
+      <button id="btnCopyNotes">复制全部</button>
+    </div>
+  </aside>
+
+  <script src="./deck-engine.js"></script>
+  <script>
+    // ---------- Slide 1: Free 3DGS vs Rigid Anchored vs MaGS ----------
+    const s1Caps = [
+      'Beat 1 [纯 3DGS]：高斯自由拟合画面，但施加物理弯曲时无网格约束，点云撕裂。',
+      'Beat 2 [刚性死绑]：高斯钉死在粗糙三角网格上，物理完整，但高频表面细节丢失。',
+      'Beat 3 [MaGS 吸附漫游]：高斯“吸附”在连续网格附近，跟随弯曲的同时又能切向漫游 + 法向悬停贴合细节！'
+    ];
+    PaperDeck.register('s1', {
+      onBeat(b) { PaperDeck.setCaption('s1-caption', s1Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s1'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const bend = Math.sin(t * 1.4) * 34;
+        const cols = [w * 0.19, w * 0.50, w * 0.81];
+        const titles = ['纯 3DGS（无结构）', '刚性死绑（锚死）', 'MaGS（吸附漫游）'];
+        const colors = ['#ff6b6b', '#f2c94c', '#2ec4b6'];
+        for (let mode = 0; mode <= b; mode++) {
+          const cx = cols[mode], cy = h * 0.54, span = Math.min(115, w * 0.13);
+          ctx.fillStyle = colors[mode]; ctx.font = '600 13.5px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(titles[mode], cx, h * 0.16);
+          ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.25)' : 'rgba(255,255,255,0.22)';
+          ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i <= 30; i++) {
+            const u = i / 30, x = cx - span + 2 * span * u;
+            const y = cy + Math.sin(u * Math.PI) * bend + Math.sin(u * Math.PI * 5) * 14;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+          if (mode >= 1) {
+            ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx - span, cy); ctx.lineTo(cx, cy + bend); ctx.lineTo(cx + span, cy); ctx.stroke();
+          }
+          for (let k = 0; k < 9; k++) {
+            const u = (k + 0.5) / 9, xBase = cx - span + 2 * span * u;
+            const meshY = u < 0.5 ? cy + (u * 2) * bend : cy + ((1 - u) * 2) * bend;
+            const trueY = cy + Math.sin(u * Math.PI) * bend + Math.sin(u * Math.PI * 5) * 14;
+            let gx = xBase, gy = trueY;
+            if (mode === 0) { gx += (k - 4) * Math.abs(bend) * 0.28; gy += Math.sin(k * 2.1 + t * 2) * Math.abs(bend) * 0.45; }
+            else if (mode === 1) { gy = meshY; }
+            else {
+              ctx.strokeStyle = 'rgba(242,201,76,0.6)'; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(xBase, meshY); ctx.lineTo(gx, gy); ctx.stroke();
+            }
+            ctx.fillStyle = colors[mode];
+            ctx.beginPath(); ctx.ellipse(gx, gy, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // ---------- Slide 3: Interactive 3D Mesh + Hover ----------
+    const s3Canvas = document.getElementById('canvas-s3');
+    const orbit3 = PaperDeck.createOrbit3D(s3Canvas, { yaw: -0.58, pitch: 0.45, dist: 5.2, fov: 450, autoSpin: 0.22 });
+    const s3Slider = document.getElementById('s3-hover');
+    const s3Val = document.getElementById('s3-hover-val');
+    s3Slider.addEventListener('input', () => s3Val.textContent = Number(s3Slider.value).toFixed(2));
+    const s3Caps = [
+      'Beat 1 [块 A · 切向定位]：闭式公式 $f(\\mathbf{w}_i,\\mathbf{v}_{j_{1:3}})$（不训练）把可学习重心坐标 $\\mathbf{w}_i$ 映射到 3D 三角面片内。',
+      'Beat 2 [块 B · 法向轴]：由三顶点叉积解析算出 $\\mathbf{n}_j$ 与面片尺度 $l_j$（均不训练），按三角形大小归一化悬停高度。',
+      'Beat 3 [叠加悬浮]：可学习的 $w_{i_3}$ 决定悬浮高度，得到 3D 高斯中心 $\\boldsymbol{\\mu}_i$（拖动 3D 视角与右上滑块实时体验）。'
+    ];
+    PaperDeck.register('s3', {
+      onBeat(b) { PaperDeck.setCaption('s3-caption', s3Caps[b]); },
+      render(dt, t, b) {
+        orbit3.step(dt);
+        const { ctx, w, h } = PaperDeck.fitCanvas(s3Canvas);
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const pts = [];
+        for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) {
+          const x = c * 1.15, z = r * 1.15;
+          pts.push([x, -0.35 - 0.16 * (x * x + z * z), z]);
+        }
+        const tris = [[0,1,4],[0,4,3],[1,2,5],[1,5,4],[3,4,7],[3,7,6],[4,5,8],[4,8,7]];
+        tris.forEach((tri, idx) => {
+          const p = tri.map(k => orbit3.project(pts[k], w, h, 30));
+          ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[1].x, p[1].y); ctx.lineTo(p[2].x, p[2].y); ctx.closePath();
+          if (idx === 3) { ctx.fillStyle = 'rgba(88,166,255,0.28)'; ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.4; }
+          else { ctx.fillStyle = 'rgba(88,166,255,0.06)'; ctx.strokeStyle = 'rgba(88,166,255,0.32)'; ctx.lineWidth = 1.1; }
+          ctx.fill(); ctx.stroke();
+        });
+        const v1 = pts[4], v2 = pts[5], v3 = pts[1];
+        const pv = [v1, v2, v3].map(v => orbit3.project(v, w, h, 30));
+        ctx.fillStyle = '#58a6ff'; ctx.font = '600 13px Georgia, serif';
+        ctx.fillText('vⱼ₁', pv[0].x - 24, pv[0].y + 16);
+        ctx.fillText('vⱼ₂', pv[1].x + 8, pv[1].y + 8);
+        ctx.fillText('vⱼ₃', pv[2].x - 8, pv[2].y - 10);
+
+        const e1 = [v2[0]-v1[0], v2[1]-v1[1], v2[2]-v1[2]], e2 = [v3[0]-v1[0], v3[1]-v1[1], v3[2]-v1[2]];
+        let nx = e1[1]*e2[2]-e1[2]*e2[1], ny = e1[2]*e2[0]-e1[0]*e2[2], nz = e1[0]*e2[1]-e1[1]*e2[0];
+        if (ny < 0) { nx=-nx; ny=-ny; nz=-nz; }
+        const nLen = Math.hypot(nx, ny, nz) || 1, n = [nx/nLen, ny/nLen, nz/nLen];
+
+        const w1 = 0.36 + 0.14 * Math.sin(t * 1.1), w2 = 0.32 + 0.12 * Math.cos(t * 1.1), w3 = 1 - w1 - w2;
+        const base = [0,1,2].map(k => w1*v1[k] + w2*v2[k] + w3*v3[k]);
+        const pb = orbit3.project(base, w, h, 30);
+        ctx.fillStyle = '#bc8cff'; ctx.beginPath(); ctx.arc(pb.x, pb.y, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('f(wᵢ, v)', pb.x + 10, pb.y + 6);
+
+        if (b >= 1) {
+          const hoverDist = 1.25 * Number(s3Slider.value);
+          const tip = [base[0] + n[0]*hoverDist, base[1] + n[1]*hoverDist, base[2] + n[2]*hoverDist];
+          const arr = orbit3.drawArrow3D(ctx, base, tip, w, h, '#f2c94c', 2.6, 30);
+          ctx.fillStyle = '#f2c94c'; ctx.font = '600 13px Georgia, serif';
+          ctx.fillText('wᵢ₃ · nⱼ · lⱼ', (arr.a.x + arr.b.x)/2 + 10, (arr.a.y + arr.b.y)/2);
+          if (b >= 2) {
+            const c = orbit3.drawEllipsoid3D(ctx, tip, [0.46, 0.24, 0.34], -0.22, w, h, 'rgba(46,196,182,0.55)', '#2ec4b6', 30);
+            ctx.fillStyle = '#2ec4b6'; ctx.font = '600 13.5px Georgia, serif';
+            ctx.fillText('μᵢ (3D Gaussian Hover)', c.x + 42, c.y - 10);
+          }
+        }
+      }
+    });
+
+    // ---------- Slide 4: Why Timestamp t Fails ----------
+    const s4Caps = [
+      'Beat 1 [训练期回放]：传统 4DGS 把姿态压缩在 1D 时间轴 $t\\in[0,1]$ 上，视频内插值表现很好。',
+      'Beat 2 [新物理仿真撞墙]：ARAP / 物理引擎拉出<strong>视频未见的新姿态</strong>时，根本没有对应的 $t$！',
+      'Beat 3 [MaGS 破局]：彻底抛弃 $t$，改用当前 3D 网格控制点 $(\\mathcal{H}, \\mathcal{N})$ 作为输入——任意新姿态均可编码。'
+    ];
+    PaperDeck.register('s4', {
+      onBeat(b) { PaperDeck.setCaption('s4-caption', s4Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s4'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const mid = w * 0.5;
+        ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.12)';
+        ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(mid, 24); ctx.lineTo(mid, h - 24); ctx.stroke(); ctx.setLineDash([]);
+
+        ctx.fillStyle = '#ff6b6b'; ctx.font = '600 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('前人方法：依赖时间戳 t（Deformable-GS / 4D-GS）', mid * 0.5, 34);
+        const lx0 = w * 0.08, lx1 = w * 0.42, ly = h * 0.58;
+        ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 30; i++) {
+          const u = i / 30, x = lx0 + (lx1 - lx0) * u, y = ly - Math.sin(u * Math.PI) * 58;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const phase = Math.sin(t * 1.2) * 0.5 + 0.5;
+        const tx = lx0 + (lx1 - lx0) * phase, ty = ly - Math.sin(phase * Math.PI) * 58;
+        ctx.fillStyle = '#58a6ff'; ctx.beginPath(); ctx.arc(tx, ty, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ink; ctx.font = '12px sans-serif'; ctx.fillText(`训练视频轨迹 t = ${phase.toFixed(2)}`, mid * 0.5, ly + 36);
+        if (b >= 1) {
+          const ox = w * 0.32, oy = h * 0.28;
+          ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ff6b6b'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = '#ff6b6b'; ctx.font = '600 12.5px sans-serif';
+          ctx.fillText('新物理仿真姿态：t = ???（找不到对应时间戳！）', ox - 20, oy - 16);
+        }
+        ctx.fillStyle = '#2ec4b6'; ctx.font = '600 14px sans-serif';
+        ctx.fillText('MaGS 本文方法：抛弃 t，以网格姿态 (H, N) 驱动', mid + mid * 0.5, 34);
+        if (b >= 2) {
+          const rx = w * 0.75, ry = h * 0.52;
+          const grad = ctx.createRadialGradient(rx, ry, 10, rx, ry, 110);
+          grad.addColorStop(0, 'rgba(46,196,182,0.28)'); grad.addColorStop(1, 'rgba(46,196,182,0.03)');
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(rx, ry, 130, 74, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(46,196,182,0.5)'; ctx.lineWidth = 1.8; ctx.stroke();
+          const nx = rx + Math.cos(t * 1.1) * 76, ny = ry + Math.sin(t * 1.5) * 42;
+          ctx.fillStyle = '#2ec4b6'; ctx.beginPath(); ctx.arc(nx, ny, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = ink; ctx.font = '600 12.5px sans-serif';
+          ctx.fillText('任意新姿态 → 提取网格 (H, N) → MPE-Net 有效编码 ✓', rx, ry + 96);
+        } else {
+          ctx.fillStyle = 'rgba(139,148,158,0.65)'; ctx.font = '13px sans-serif';
+          ctx.fillText('点击下一步查看 MaGS 如何破局 →', mid + mid * 0.5, h * 0.52);
+        }
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // ---------- Slide 5: Open-Box Architecture Dataflow ----------
+    const s5Caps = [
+      'Beat 1 [① MPE-Net]：顶点先过 $E=10$ 位置编码 $\\Phi(\\mathbf{v})$ 得 $\\mathcal{E}_{\\mathrm{V}}$，控制点 $(\\mathcal{H},\\mathcal{N})$ 过 FC+ReLU 汇聚全局姿态 $\\mathcal{E}_{\\mathrm{M}}$。',
+      'Beat 2 [② RMD-Net]：$D=8$ 层 MLP（第 4 层跳连原始输入），末端分 5 个 FC 头预测顶点精修 $\\Delta\\mathbf{v}$ 及 $(\\Delta\\mathbf{q},\\Delta\\mathbf{s},\\Delta\\sigma,\\Delta\\mathbf{c})$。',
+      'Beat 3 [③ RGD-Net]：同构 $D=8$ 层跳连 MLP，额外拼入高斯坐标 $\\mathbf{w}_i$，单头输出面片内漫游位移 $\\Delta\\mathbf{w}_i$。'
+    ];
+    PaperDeck.register('s5', {
+      onBeat(b) { PaperDeck.setCaption('s5-caption', s5Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s5'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const bgBox = PaperDeck.isLight() ? '#ffffff' : '#161b22';
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const nodes = [
+          { x: w*0.15, y: h*0.50, t1: '引导网格', t2: 'Φ(v) E=10 · H,N', c: '#58a6ff', show: 0 },
+          { x: w*0.43, y: h*0.50, t1: '① MPE-Net', t2: 'FC+ReLU → E_M, E_V', c: '#bc8cff', show: 0 },
+          { x: w*0.79, y: h*0.26, t1: '② RMD-Net', t2: 'D=8 MLP+L4跳连 · 5头', c: '#2ec4b6', show: 1 },
+          { x: w*0.79, y: h*0.74, t1: '③ RGD-Net', t2: 'D=8 MLP+L4跳连 · 1头', c: '#f2c94c', show: 2 }
+        ];
+        const edges = [[0,1,0],[1,2,1],[1,3,2]];
+        edges.forEach(([a, d, req]) => {
+          if (b < req) return;
+          const n1 = nodes[a], n2 = nodes[d];
+          ctx.strokeStyle = n2.c; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(n1.x + 62, n1.y); ctx.lineTo(n2.x - 74, n2.y); ctx.stroke();
+          const p = (t * 0.75) % 1;
+          const px = (n1.x + 62) + ((n2.x - 74) - (n1.x + 62)) * p;
+          const py = n1.y + (n2.y - n1.y) * p;
+          ctx.fillStyle = n2.c; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+        nodes.forEach(n => {
+          if (b < n.show) return;
+          ctx.fillStyle = bgBox; ctx.strokeStyle = n.c; ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.roundRect(n.x - 70, n.y - 30, 140, 60, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = n.c; ctx.font = '600 12.5px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(n.t1, n.x, n.y - 6);
+          ctx.fillStyle = ink; ctx.font = '11px sans-serif';
+          ctx.fillText(n.t2, n.x, n.y + 15);
+        });
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // ---------- Slide 6: 3D Deforming Facet + Coupled 3D Gaussian ----------
+    const s6Canvas = document.getElementById('canvas-s6');
+    const orbit6 = PaperDeck.createOrbit3D(s6Canvas, { yaw: -0.45, pitch: 0.40, dist: 5.0, fov: 440, autoSpin: 0.18 });
+    const s6Caps = [
+      'Beat 1：面片拉伸/倾转时，解析项 $\\Delta l_j$ 与 $\\Delta\\mathbf{n}_j$ 负责大尺度几何跟随，防止仿真出现空洞。',
+      'Beat 2：同时叠乘 RMD-Net 预测的 $\\Delta\\mathbf{s}, \\Delta\\mathbf{q}$ 微调项，保留视频中学到的真实动态外观。'
+    ];
+    PaperDeck.register('s6', {
+      onBeat(b) { PaperDeck.setCaption('s6-caption', s6Caps[b]); },
+      render(dt, t, b) {
+        orbit6.step(dt);
+        const { ctx, w, h } = PaperDeck.fitCanvas(s6Canvas);
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const stretch = 1 + 0.34 * Math.sin(t * 1.4), tilt = 0.45 * Math.sin(t * 1.4);
+        const v1 = [-1.1*stretch, -0.35+tilt*0.4, 0.75], v2 = [1.1*stretch, -0.35-tilt*0.4, 0.75], v3 = [0, -0.35+Math.cos(t*1.4)*0.25, -1.05];
+        const pv = [v1, v2, v3].map(v => orbit6.project(v, w, h, 26));
+        ctx.fillStyle = 'rgba(88,166,255,0.22)'; ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(pv[0].x, pv[0].y); ctx.lineTo(pv[1].x, pv[1].y); ctx.lineTo(pv[2].x, pv[2].y); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        const center = [0,1,2].map(k => (v1[k]+v2[k]+v3[k])/3);
+        const e1 = [v2[0]-v1[0], v2[1]-v1[1], v2[2]-v1[2]], e2 = [v3[0]-v1[0], v3[1]-v1[1], v3[2]-v1[2]];
+        let nx = e1[1]*e2[2]-e1[2]*e2[1], ny = e1[2]*e2[0]-e1[0]*e2[2], nz = e1[0]*e2[1]-e1[1]*e2[0];
+        if (ny < 0) { nx=-nx; ny=-ny; nz=-nz; }
+        const nl = Math.hypot(nx, ny, nz) || 1, n = [nx/nl, ny/nl, nz/nl];
+        const tip = [center[0]+n[0]*0.85, center[1]+n[1]*0.85, center[2]+n[2]*0.85];
+        orbit6.drawArrow3D(ctx, center, tip, w, h, '#f2c94c', 2.4, 26);
+        orbit6.drawEllipsoid3D(ctx, tip, [0.42*stretch, 0.22, 0.34], -tilt*0.6, w, h, 'rgba(46,196,182,0.55)', '#2ec4b6', 26);
+        ctx.fillStyle = '#ff6b6b'; ctx.font = '600 13px sans-serif'; ctx.fillText(`面片尺度比 Δlⱼ = ${stretch.toFixed(2)}`, 18, 28);
+        ctx.fillStyle = '#58a6ff'; ctx.fillText(`法向倾转 Δnⱼ = ${(tilt * 57.3).toFixed(1)}°`, 18, 48);
+      }
+    });
+
+    // ---------- Slide 7: Interactive Training Dynamics Evolution ----------
+    const s7Slider = document.getElementById('s7-iter');
+    const s7Val = document.getElementById('s7-iter-val');
+    let s7Manual = false;
+    s7Slider.addEventListener('input', () => { s7Manual = true; s7Val.textContent = s7Slider.value; });
+    const s7Targets = [0, 15000, 40000];
+    PaperDeck.register('s7', {
+      onBeat(b) { s7Manual = false; s7Slider.value = s7Targets[b]; s7Val.textContent = s7Targets[b]; },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s7'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const iter = Number(s7Slider.value);
+        const prog = iter / 40000; // 0 -> 1
+
+        // Top half: Reconstructed surface evolving toward GT silhouette
+        const x0 = w * 0.10, x1 = w * 0.90, cy = h * 0.40;
+        // Ground truth fine contour (dashed)
+        ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.35)';
+        ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const u = i / 50, x = x0 + (x1 - x0) * u;
+          const y = cy - Math.sin(u * Math.PI) * 34 - Math.sin(u * Math.PI * 5) * 16;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // Mesh refining from flat coarse line -> refined curve via RMD-Net (Δv)
+        ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 6; i++) {
+          const u = i / 6, x = x0 + (x1 - x0) * u;
+          const coarseY = cy + 6;
+          const refinedY = cy - Math.sin(u * Math.PI) * 34;
+          const y = coarseY + (refinedY - coarseY) * Math.min(1, prog * 1.4);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Gaussians densifying (8 -> 24) and snapping onto GT via w_i + RGD + Hover!
+        const count = Math.round(8 + 16 * Math.min(1, iter / 15000));
+        for (let k = 0; k < count; k++) {
+          const u = (k + 0.5) / count, x = x0 + (x1 - x0) * u;
+          const gtY = cy - Math.sin(u * Math.PI) * 34 - Math.sin(u * Math.PI * 5) * 16;
+          const noiseY = Math.sin(k * 7.3) * 42 * (1 - prog) * (1 - prog);
+          const gy = gtY + noiseY;
+          const r = 14 - 7 * prog; // starts blurry/big, shrinks sharp
+          ctx.fillStyle = prog < 0.3 ? 'rgba(255,107,107,0.45)' : 'rgba(46,196,182,0.75)';
+          ctx.beginPath(); ctx.ellipse(x, gy, r * 1.3, r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+          // Show gradient pull arrows during mid-training
+          if (prog > 0.05 && prog < 0.85 && k % 3 === 0) {
+            ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gtY); ctx.stroke();
+          }
+        }
+
+        // Stage label
+        const stageTxt = iter < 2000 ? 'Iter 0：随机初始化（粗糙网格 + 模糊大高斯，Loss 高）'
+          : iter < 20000 ? `Iter ${iter}：增密 + 梯度 ∇ 拉动 RMD 精修网格 & RGD 漫游悬停`
+          : `Iter ${iter}：收敛！轻网格+悬停高斯精准贴合真值高频轮廓`;
+        ctx.fillStyle = ink; ctx.font = '600 12px sans-serif'; ctx.fillText(stageTxt, 14, 24);
+
+        // Bottom half: Live Loss Curve (L1 + 0.2 SSIM)
+        const gx0 = w * 0.12, gx1 = w * 0.90, gy0 = h * 0.64, gy1 = h * 0.90;
+        ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.25)' : 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0, gy1); ctx.lineTo(gx1, gy1); ctx.stroke();
+        ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40;
+          if (u > prog + 0.02) break;
+          const lx = gx0 + (gx1 - gx0) * u;
+          const lossVal = 0.05 + 0.9 * Math.exp(-4.2 * u);
+          const ly = gy1 - (gy1 - gy0) * lossVal;
+          i === 0 ? ctx.moveTo(lx, ly) : ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#ff6b6b'; ctx.font = '600 11.5px sans-serif';
+        const curLoss = (0.012 + 0.28 * Math.exp(-4.2 * prog)).toFixed(3);
+        ctx.fillText(`Loss (0.8 L1 + 0.2 SSIM) ≈ ${curLoss}`, gx0 + 8, gy0 + 14);
+      }
+    });
+
+    // ---------- Slide 8: CD vs EMD ----------
+    const s8Caps = [
+      'Beat 1 [$\\mathrm{CD}$ 双向最近邻]：左侧 $3$ 个预测点挤向同一真实点 $\\mathbf{q}_1$，遗漏 $\\mathbf{q}_2, \\mathbf{q}_3$，但 $\\mathrm{CD}$ 惩罚偏弱。',
+      'Beat 2 [$\\mathrm{EMD}$ 推土机距离]：强制一一双射匹配 $\\phi:\\mathbf{P}\\to\\mathbf{Q}$，分布不均立刻付出高昂搬运代价。'
+    ];
+    PaperDeck.register('s8', {
+      onBeat(b) { PaperDeck.setCaption('s8-caption', s8Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s8'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const gt = [0.25, 0.42, 0.58, 0.75].map(u => [w * u, h * 0.34]);
+        const pred = [0.23, 0.27, 0.31, 0.74].map(u => [w * u, h * 0.68]);
+        pred.forEach((p, i) => {
+          const target = b === 0 ? (i < 3 ? gt[0] : gt[3]) : gt[i];
+          ctx.strokeStyle = b === 0 ? '#f2c94c' : '#2ec4b6'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(target[0], target[1]); ctx.stroke();
+        });
+        gt.forEach((g, i) => {
+          ctx.fillStyle = '#58a6ff'; ctx.beginPath(); ctx.arc(g[0], g[1], 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = ink; ctx.font = '600 12.5px Georgia, serif'; ctx.fillText(`q${i+1}`, g[0] - 8, g[1] - 15);
+        });
+        pred.forEach((p, i) => {
+          ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = ink; ctx.fillText(`p${i+1}`, p[0] - 8, p[1] + 22);
+        });
+        ctx.fillStyle = b === 0 ? '#f2c94c' : '#2ec4b6'; ctx.font = '600 14px sans-serif';
+        ctx.fillText(b === 0 ? 'CD：允许 3 个点挤向 q₁，忽略空缺的 q₂, q₃' : 'EMD：强制 1-to-1 双射搬运，立刻惩罚密度不均！', w * 0.22, h * 0.16);
+      }
+    });
+
+    PaperDeck.init();
+  </script>
+</body>
+</html>

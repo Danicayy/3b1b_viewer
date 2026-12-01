@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paper-to-3b1b Animated Deck</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="./deck-engine.css" />
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck">
+    <div class="slides" id="slides">
+
+      <!-- Slide 1: Act 1 Tags + Motivation & Failure Mode -->
+      <section class="slide active" data-id="s1" data-beats="3" data-title="Act 1 · 静态模型为何在动态场景失效">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 1 · Motivation</span>
+            <div class="tag-row">
+              <span class="tag-pill">重建</span>
+              <span class="tag-pill">自约束</span>
+              <span class="tag-pill">4DGS</span>
+            </div>
+            <h1 class="slide-title">为什么静态 3D 表示在物体运动时会产生“鬼影”？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+        <div class="stage">
+          <canvas id="canvas-s1"></canvas>
+          <div class="stage-controls">
+            <span>t</span><input type="range" id="s1-time" min="0" max="1" step="0.005" value="0" /><span id="s1-time-val">0.00</span>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\color{#ff6b6b}{\mathcal{L}_{\mathrm{static}}} = \sum_{\color{#bc8cff}{t}} \left\| \color{#58a6ff}{\mathbf{I}_{\mathrm{obs}}}(\color{#bc8cff}{t}) - \mathcal{R}\!\left(\color{#2ec4b6}{\boldsymbol{\mu}_{\mathrm{fixed}}}\right) \right\|_2^2"></div>
+            <div class="beat-caption" id="s1-caption"></div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color: var(--c-input)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\mathbf{I}_{\mathrm{obs}}(t)"></span><span class="sym-desc">时刻 t 的观测图像</span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-time)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="t"></span><span class="sym-desc">标量时间戳</span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-target)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\boldsymbol{\mu}_{\mathrm{fixed}}"></span><span class="sym-desc">静态中心向量</span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-error)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\mathcal{L}_{\mathrm{static}}"></span><span class="sym-desc">静态平均导致的残差</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2: Act 4 Honest [NEEDS_REPRO] Slot -->
+      <section class="slide" data-id="s2" data-beats="1" data-title="Act 4 · 真实失效场景待复现槽位">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-error);background:rgba(255,107,107,0.14);border-color:rgba(255,107,107,0.35);">Act 4 · Empirical Check</span>
+            <h1 class="slide-title">真实 4DV 失效对比：需复现后嵌入，绝不虚构</h1>
+          </div>
+          <span class="badge badge-repro">[NEEDS_REPRO]</span>
+        </div>
+        <div class="stage">
+          <div class="repro-card">
+            <h3>⚠ 待复现可视化槽位</h3>
+            <div class="repro-grid">
+              <div class="repro-item"><div class="k">验证目的</div><div class="v">对比静态基线与提出方法在快速非刚性运动下的拖影差异。</div></div>
+              <div class="repro-item"><div class="k">场景与配置</div><div class="v">数据集 <code>HyperNeRF / broom</code>，固定视角，<code>t ∈ [0.2, 0.8]</code>。</div></div>
+              <div class="repro-item"><div class="k">观察重点</div><div class="v">运动边界重影、遮挡恢复闪烁、LPIPS / PSNR。</div></div>
+              <div class="repro-item"><div class="k">替换路径</div><div class="v">复现后放入 <code>assets/repro_fast_motion.mp4</code> 即可替换。</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="btnPrev">← 上一步</button>
+    <span id="slideCounter">1 / 2</span>
+    <div class="beat-dots" id="beatDots"></div>
+    <button class="nav-btn" id="btnReplay">↻ 重播</button>
+    <button class="nav-btn" id="btnNotes">✎ 反馈</button>
+    <button class="nav-btn" id="btnNext">下一步 →</button>
+  </div>
+
+  <aside class="notes-drawer" id="notesDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:14px;">迭代反馈笔记</strong>
+      <button class="nav-btn" id="btnCloseNotes">✕</button>
+    </div>
+    <textarea id="notesText" placeholder="按 T 自动插入 [Slide X · Beat Y] 定位..."></textarea>
+    <div class="notes-actions">
+      <button class="primary" id="btnCapture">+ 捕获当前页 (T)</button>
+      <button id="btnCopyNotes">复制全部</button>
+    </div>
+  </aside>
+
+  <script src="./deck-engine.js"></script>
+  <script>
+    const s1Slider = document.getElementById('s1-time');
+    const s1Val = document.getElementById('s1-time-val');
+    let s1Manual = false;
+    s1Slider.addEventListener('input', () => { s1Manual = true; s1Val.textContent = Number(s1Slider.value).toFixed(2); });
+    const s1Cap = [
+      'Beat 1：真实物体沿轨迹移动，每一时刻 t 都有不同观测位置（蓝点）。',
+      'Beat 2：静态模型只允许一个固定中心 μ_fixed（青色），被迫停在所有时刻平均处。',
+      'Beat 3：每帧都产生残差（红线），渲染表现为严重拖影。'
+    ];
+    PaperDeck.register('s1', {
+      onBeat(b) { document.getElementById('s1-caption').textContent = s1Cap[b]; },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s1'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const p = s1Manual ? Number(s1Slider.value) : (Math.sin(t * 1.1) * 0.5 + 0.5);
+        if (!s1Manual) { s1Slider.value = p; s1Val.textContent = p.toFixed(2); }
+        const x0 = w * 0.22, x1 = w * 0.78, cy = h * 0.52;
+        const px = x0 + (x1 - x0) * p, py = cy - Math.sin(p * Math.PI) * Math.min(80, h * 0.22);
+        ctx.fillStyle = '#58a6ff'; ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.fill();
+        if (b >= 1) {
+          const ax = (x0 + x1) / 2, ay = cy - Math.min(80, h * 0.22) * 0.62;
+          ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(ax, ay, 13, 0, Math.PI * 2); ctx.stroke();
+          if (b >= 2) {
+            ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke();
+          }
+        }
+      }
+    });
+    PaperDeck.init();
+  </script>
+</body>
+</html>

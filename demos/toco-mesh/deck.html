@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToCo-Mesh (arXiv:2609.29529) — 3b1b 深度交互精讲</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="./deck-engine.css" />
+  <style>
+    .why-bar {
+      font-size: 12.6px; color: #f2c94c; background: rgba(242,201,76,0.08);
+      border-left: 3px solid var(--c-method); padding: 6px 12px; border-radius: 0 8px 8px 0;
+      line-height: 1.45;
+    }
+    .quote-summary {
+      font-size: 11.8px; color: var(--ink-muted); background: rgba(88,166,255,0.06);
+      border-left: 3px solid var(--c-input); padding: 6px 12px; border-radius: 0 8px 8px 0;
+      line-height: 1.45;
+    }
+    .quote-summary strong { color: var(--ink); }
+    .quote-summary em { color: #b9d6ff; font-style: italic; }
+    .split-stage {
+      width: 100%; height: 100%; padding: 12px 16px; display: grid;
+      grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: center; overflow-y: auto;
+    }
+    .net-grid {
+      width: 100%; height: 100%; padding: 12px 16px; display: grid;
+      grid-template-columns: 1.08fr 1fr; gap: 14px; align-items: stretch; overflow-y: auto;
+    }
+    .net-box { position: relative; min-height: 235px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: rgba(13,17,23,0.5); }
+    .net-box canvas { width: 100%; height: 100%; display: block; }
+    .img-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px; text-align: center;
+    }
+    .img-card img { width: 100%; max-height: 230px; object-fit: contain; border-radius: 6px; background: #fff; }
+    .img-card .cap { font-size: 11.8px; margin-top: 6px; color: var(--ink-muted); }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 11.6px; }
+    .mini-table th, .mini-table td { padding: 4.5px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    .mini-table th { color: var(--ink-muted); font-weight: 600; }
+    .mini-table tr.hl td { color: var(--c-target); font-weight: 650; background: rgba(46,196,182,0.08); }
+    .card-list { display: flex; flex-direction: column; gap: 8px; }
+    .info-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 11px; font-size: 12px; line-height: 1.48;
+    }
+    .info-card b { color: var(--ink); }
+    .orbit-hint {
+      position: absolute; bottom: 10px; left: 12px; font-size: 11.5px; color: var(--ink-muted);
+      background: rgba(13,17,23,0.78); border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px;
+      pointer-events: none;
+    }
+    .ptag {
+      font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-right: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ptag-learn { background: rgba(46,196,182,0.16); color: var(--c-target); }
+    .ptag-net   { background: rgba(242,201,76,0.16); color: var(--c-method); }
+    .ptag-ana   { background: rgba(188,140,255,0.16); color: var(--c-time); }
+    .ptag-in    { background: rgba(88,166,255,0.16); color: var(--c-input); }
+    @media (max-width: 860px) { .split-stage, .net-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck">
+    <div class="slides" id="slides">
+
+      <!-- SLIDE 1: Act 1 & 2 Crisp — Tags, Positioning & Direct Critique of MaGS / D-2DGS -->
+      <section class="slide active" data-id="s1" data-beats="3" data-title="Act 1–2 · 标签、定位与前人两难（直击 MaGS 痛点）">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 1–2 · 定位与痛点</span>
+            <div class="tag-row">
+              <span class="tag-pill">动态网格重建</span>
+              <span class="tag-pill">强拓扑一致</span>
+              <span class="tag-pill">自适应细分/合并</span>
+              <span class="tag-pill">Surface-Aligned 2DGS</span>
+              <span class="tag-pill">两阶段优化</span>
+            </div>
+            <h1 class="slide-title">ToCo-Mesh：如何既做“自适应加密网格”，又保持“严格跨帧拓扑一致”？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+        <div class="stage"><canvas id="canvas-s1"></canvas></div>
+        <div class="formula-strip">
+          <div class="formula-main"><div class="beat-caption" id="s1-caption" style="max-width:100%;"></div></div>
+          <div class="quote-summary">
+            <strong>Act 1–2 原文总结 (Sec. 1)：</strong>
+            <em>"Frame-by-frame extraction methods (D-2DGS, DynaSurfGS) capture fine details but break vertex correspondence... MaGS uses temporally consistent guide meshes, however its mesh resolution is rigidly fixed to the initial state, making it unable to adapt to geometric complexity."</em>
+            —— ToCo-Mesh 直击 MaGS 网格分辨率死锁（仅 0.5K 顶点、CD 偏高）与 D-2DGS 跨帧断链的两难，首次实现<strong>严格保拓扑的动态自适应细分</strong>。
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: Act 3.1 Stage I Dual-Mesh 3D Binding + Two-Level Formula Audit -->
+      <section class="slide" data-id="s2" data-beats="3" data-title="Act 3.1 · Stage I 双网格重心绑定（3D + 两级公式审计）">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.1 · 双网格绑定</span>
+            <h1 class="slide-title">双网格绑定：为什么在规范空间维护 $M_{\mathrm{temp}}$ 就能天然保跨帧拓扑？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 3D 可拖拽]</span>
+        </div>
+        <div class="why-bar">
+          <strong>解决什么不足 / 为何引入：</strong>如果在每一帧独立细分网格，跨帧顶点 ID 立刻错乱！ToCo-Mesh 把<strong>动态粗引导网格 $\{G_t\}$ 冻结当运动骨架</strong>，只在规范空间维护一张<strong>高分辨率模板网格 $M_{\mathrm{temp}}$</strong>，通过重心绑定把所有细分/合并统一广播到全部时间戳 $t$！
+        </div>
+        <div class="stage">
+          <canvas id="canvas-s2"></canvas>
+          <div class="stage-controls">
+            <span>法向偏移 $h$</span>
+            <input type="range" id="s2-h" min="-0.3" max="0.9" step="0.02" value="0.45" />
+            <span id="s2-h-val">0.45</span>
+          </div>
+          <div class="orbit-hint">🖱 鼠标拖拽 360° 观察粗引导网格 $G_t$（蓝）与绑定细模板 $M_{\mathrm{temp}}$（青）</div>
+        </div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\color{#2ec4b6}{\mathbf{P}_v^t} = \underbrace{\left(\color{#2ec4b6}{u}\,\color{#58a6ff}{\mathbf{v}_A^t} + \color{#2ec4b6}{v}\,\color{#58a6ff}{\mathbf{v}_B^t} + \color{#2ec4b6}{w}\,\color{#58a6ff}{\mathbf{v}_C^t}\right)}_{\text{块 A：随粗引导网格 } G_t \text{ 继承大尺度运动}} + \underbrace{\color{#f2c94c}{h}\,\color{#bc8cff}{\mathbf{n}_k^t}}_{\text{块 B：沿法向雕刻精细几何}}, \quad u+v+w=1"></div>
+            <div class="beat-caption" id="s2-caption"></div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color:var(--c-in)"><span class="ptag ptag-in">外部冻结输入</span><span class="sym-name">$\mathbf{v}_A^t,\mathbf{v}_B^t,\mathbf{v}_C^t$</span><span class="sym-desc">由 Deformable-GS TSDF 或 SMPL 预提取的粗网格顶点，Stage I 冻结</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-target)"><span class="ptag ptag-learn">可学习·Stage I</span><span class="sym-name">$\mathbf{b}=(u,v,w)^\top, h$</span><span class="sym-desc">每个模板顶点的绑定参数（$lr = 5\times10^{-4}$），跨所有帧共享</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-time)"><span class="ptag ptag-ana">解析·不训练</span><span class="sym-name">$\mathbf{n}_k^t$</span><span class="sym-desc">父面片 $f_k$ 在 $t$ 时刻的单位法向（由顶点叉积闭式算出）</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: Act 3.2 Error-Driven Adaptive Vertex Splitting & Merging -->
+      <section class="slide" data-id="s3" data-beats="3" data-title="Act 3.2 · 误差驱动自适应分裂与合并（保拓扑秘诀）">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.2 · 自适应细分/合并</span>
+            <h1 class="slide-title">如何只在复杂区域精准加密、同时清理退化尖刺面片？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 每 200 步触发]</span>
+        </div>
+        <div class="why-bar">
+          <strong>解决什么不足 / 为何引入：</strong>全局均匀细分会让平坦区面片爆炸、计算冗余；ToCo-Mesh 每 $I_{\mathrm{topo}}=200$ 步在规范 $M_{\mathrm{temp}}$ 上同时执行<strong>高误差/高曲率分裂（Split）</strong>与<strong>不可见/退化边坍缩（Merge）</strong>，把面片预算精准花在五官、手指与褶皱处。
+        </div>
+        <div class="stage"><canvas id="canvas-s3"></canvas></div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned} \text{分裂评分:}\;\; S_f &= \alpha\,\underbrace{\color{#f2c94c}{\mathcal{G}_f}}_{\text{EMA 梯度}} + \beta\,\underbrace{\color{#58a6ff}{\bar{\mathcal{K}}_f}}_{\text{时序平均曲率}}, \qquad S_{\mathrm{split}}(e) = \frac{\bar{l}_e}{d_{\mathrm{opp}}^2} \;\;(\text{优先分裂长边+低度顶点对边}) \\ \text{退化合并:}\;\; \mathcal{D}_f &= \min_{t\in[1,T]}\!\left(\frac{h_{\min}^{(t)}}{l_{\max}^{(t)}}\right) < \tau_{\mathrm{degen}}\;(0.01) \;\;\text{或}\;\; \mathcal{C}_{\mathrm{render}}(\mathcal{F})=0 \;\;(\text{且面积在后 } 20\%) \end{aligned}"></div>
+            <div class="beat-caption" id="s3-caption"></div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color:var(--c-time)"><span class="ptag ptag-ana">解析统计·不训练</span><span class="sym-name">$\mathcal{G}_v^{(i)}=(1-\beta_g)\mathcal{G}_v^{(i-1)}+\beta_g\|\nabla_{\mathbf{V}}^{(i)}\|$</span><span class="sym-desc">顶点位置梯度 EMA</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-input)"><span class="ptag ptag-ana">解析几何·不训练</span><span class="sym-name">$\bar{\mathcal{K}}_f$</span><span class="sym-desc">全时序邻面法向夹角 $\arccos(\mathbf{n}_f^{(t)}\cdot\mathbf{n}_{\mathrm{adj}}^{(t)})$ 均值</span></div>
+            <div class="sym-chip" style="--chip-color:var(--c-target)"><span class="ptag ptag-ana">线性插值初始化</span><span class="sym-name">$\mathbf{b}_s, h_s$</span><span class="sym-desc">新分裂顶点落于 $[0.2,0.8]$ 区间，直接线性插值两端绑定参数</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: Act 3.3 Stage II — Surface-Aligned 2DGS vs 3DGS + Stop-Gradient Normal Supervision -->
+      <section class="slide" data-id="s4" data-beats="3" data-title="Act 3.3 · Stage II：为何用 2DGS 替代 MaGS 的 3DGS？">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.3 · Surface-Aligned 2DGS</span>
+            <h1 class="slide-title">为什么换掉 MaGS 的 3DGS？2DGS 平面面元 + 反向法向精修网格</h1>
+          </div>
+          <span class="badge badge-paper">[ANIMATED_CONCEPT + PAPER_ASSET]</span>
+        </div>
+        <div class="why-bar">
+          <strong>解决什么不足 / 为何引入：</strong>MaGS 的 3DGS 是体素椭球，彼此重叠膨胀导致表面边界模糊、深度梯度法向噪声大；ToCo-Mesh 改用贴面 2DGS 扁平面元（Surfel），其渲染法向图 $\mathbf{N}_{\mathrm{render}}$ 极其干净，用 <strong>Stop-Gradient 法向一致性损失</strong>反向把网格顶点“拉平拉准”！
+        </div>
+        <div class="stage">
+          <div class="net-grid">
+            <div class="net-box">
+              <canvas id="canvas-s4"></canvas>
+              <div class="orbit-hint">🖱 拖拽 3D 对比：体积膨胀 3DGS（左） vs 贴面 2DGS 面元（右）</div>
+            </div>
+            <div class="card-list">
+              <div class="img-card">
+                <object data="./assets/ablation_2dgs_3dgs.pdf#toolbar=0&navpanes=0&scrollbar=0&view=FitH" type="application/pdf" style="width:100%;height:175px;border-radius:6px;background:#fff;"></object>
+                <div class="cap">原文 Fig. ablation_stage1_and_3dgs：3DGS 法向噪点多 vs Surface-Aligned 2DGS 法向锐利平滑</div>
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-target);">
+                <b>核心反向监督机制（为什么加 $\mathrm{sg}$ Stop-Gradient？）：</b><br/>
+                $\mathcal{L}_{\mathrm{geo}} = \|\mathrm{sg}(\mathbf{N}_{\mathrm{render}}) - \mathbf{N}_{\mathrm{mesh}}\|_1$<br/>
+                截断 2DGS 侧梯度，防止粗糙网格把高质量 2DGS 法向“带偏”，只让梯度<strong>单向流向 NDMR-Net 与网格顶点</strong>，精准消除 Stage I 残留的尖刺！
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\mathbf{p}_g = \underbrace{(u\mathbf{v}_A + v\mathbf{v}_B + w\mathbf{v}_C)}_{\text{面片锚点}} + \underbrace{d\cdot\mathbf{n}_{\mathrm{face}}}_{\text{微表面法向偏置}}, \qquad \text{旋转解耦:}\; \mathbf{R}_g = \mathbf{R}(\mathbf{n}_{\mathrm{face}}) \cdot \mathbf{R}_{\mathrm{rel}}(\color{#f2c94c}{\theta_{\mathrm{rel}}}) \cdot \mathbf{R}_{\mathrm{in}}(\color{#2ec4b6}{\theta_{\mathrm{in}}})"></div>
+            <div class="beat-caption" id="s4-caption"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: Act 3.4 Open-Box Three Networks (Sec. A.1) -->
+      <section class="slide" data-id="s5" data-beats="3" data-title="Act 3.4 · 开盒三网络：MPE / RSGD / NDMR 架构与耦合">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.4 · 网络开盒 (Sec. A.1)</span>
+            <h1 class="slide-title">三网络协同（均抛弃时间戳 $t$）：8 层 256 宽 L4 跳连 MLP</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 架构源自附录 A.1]</span>
+        </div>
+        <div class="stage">
+          <div class="net-grid">
+            <div class="net-box"><canvas id="canvas-s5"></canvas></div>
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-time);">
+                <b>① MPE-Net（沿用 MaGS 思想 · 无时间戳）：</b><br/>
+                对稀疏控制点 $\mathcal{H}$ 与法向 $\mathcal{N}$ 做 $L=10$ 位置编码 $\gamma(\cdot)$，经 FC+ReLU MLP 输出全局姿态 $\mathcal{E}_{\mathrm{M}}$ 与逐顶点嵌入 $\mathcal{E}_{\mathrm{V}}$。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>② RSGD-Net（本文提出 · 2DGS 切平面漫游）：</b><br/>
+                <span class="ptag ptag-net">8层·宽256·L4跳连 MLP</span> 输入 $(\mathcal{E}_{\mathrm{M}}, \mathcal{E}_{\mathrm{V}_{A,B,C}}, \mathbf{b}_i)$，<b>只输出二维切向滑动 $(\Delta u, \Delta v)_i$</b>，严格把 2DGS 约束在面片切平面内滑动（不乱飞）。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-target);">
+                <b>③ NDMR-Net（本文提出 · 法向驱动网格精修）：</b><br/>
+                <span class="ptag ptag-net">8层·宽256·L4跳连·多头</span> 输入 $(\mathcal{E}_{\mathrm{M}}, \mathcal{E}_{\mathrm{V}_i})$，并行线性头预测 <b>7 项动态残差</b>：$(\Delta\mathbf{v}, \Delta d, \Delta\theta_{\mathrm{in}}, \Delta\theta_{\mathrm{rel}}, \Delta\mathbf{s}, \Delta\alpha, \Delta\mathbf{c})_i$，用两个标量角替代四元数以保证贴面！
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned} \mathbf{p}'_{g,i} &= \mathrm{Interp}(\mathbf{b}'_i,\mathbf{v}'_{f_j}) + (d+\Delta d)_i\mathbf{n}'_j, \qquad \mathbf{s}'_i = l'_j\cdot\big(\mathbf{s}_i\odot\exp(\mathrm{Interp}(\mathbf{b}'_i,\Delta\mathbf{s}))\big) \\ \theta'_{\mathrm{in},i} &= \theta_{\mathrm{in},i}+\mathrm{Interp}(\mathbf{b}'_i,\Delta\theta_{\mathrm{in}}), \quad \theta'_{\mathrm{rel},i}=\theta_{\mathrm{rel},i}+\mathrm{Interp}(\mathbf{b}'_i,\Delta\theta_{\mathrm{rel}}), \quad \alpha'_i=\alpha_i+\mathrm{Interp}(\mathbf{b}'_i,\Delta\alpha) \end{aligned}"></div>
+            <div class="beat-caption" id="s5-caption"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: Act 3.5 Two-Stage Training Deep-Dive & Interactive Training Dynamics -->
+      <section class="slide" data-id="s6" data-beats="3" data-title="Act 3.5 · 两阶段训练全景：训什么？为何解耦？训练动力学动画">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-method);background:rgba(242,201,76,0.14);border-color:rgba(242,201,76,0.35);">Act 3.5 · 两阶段训练全景</span>
+            <h1 class="slide-title">为何必须拆两阶段？每阶段训什么、Loss 怎么拉动场景收敛？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT · 训练动力学]</span>
+        </div>
+        <div class="stage">
+          <div class="net-grid">
+            <div class="net-box">
+              <canvas id="canvas-s6"></canvas>
+              <div class="stage-controls">
+                <span>总步数</span>
+                <input type="range" id="s6-iter" min="0" max="50000" step="500" value="0" />
+                <span id="s6-iter-val">0 (Stage I)</span>
+              </div>
+            </div>
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-input);">
+                <b>为什么不一步端到端？（Sec. E.1 核心解释）：</b><br/>
+                Stage I 的分裂/合并是<strong>离散不可微操作</strong>，若与 Stage II 的 2DGS 绑定同时做，面片连接突变会瞬间冲垮 2DGS 绑定与 MLP 收敛！
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>Stage I（$0\text{–}10\text{k}$ 步 · nvdiffrast · 仅训几何拓扑）：</b><br/>
+                <span class="ptag ptag-learn">训练</span> 模板绑定参数 $(\mathbf{b}, h)$（$lr=5\times10^{-4}$）+ 每 $200$ 步离散 Split/Merge；<br/>
+                <span class="ptag ptag-ana">Loss</span> $\mathcal{L}_{\mathrm{I}} = 1.0\mathcal{L}_{\mathrm{rgb}} + 0.01\mathcal{L}_{m} + 30\mathcal{L}_{\mathrm{lap}} + 0.01\mathcal{L}_{\mathrm{off}}$（$\mathcal{L}_{\mathrm{off}}$ 按初始边长加权平滑法向偏移，防自穿插）。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-target);">
+                <b>Stage II（$10\text{k–}50\text{k}$ 步 · 2DGS · 几何外观联合精修）：</b><br/>
+                <span class="ptag ptag-net">训练</span> $\theta_{\mathrm{MPE/RSGD/NDMR}}$（$2.4\times10^{-4}\to2.4\times10^{-5}$）+ 2DGS 属性（上限 $200\text{k}$）+ 网格顶点微调；<br/>
+                <span class="ptag ptag-ana">Loss</span> $\mathcal{L}_{\mathrm{II}} = \mathcal{L}_{\mathrm{rgb}} + 0.01\mathcal{L}_{\mathrm{geo}} + 0.01\mathcal{L}_{n}$（$\mathcal{L}_{n}$ 对齐 2DGS 深度法向，$\mathcal{L}_{\mathrm{geo}}$ 反推网格法向）。
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 3 原文总结 (Sec. E.1 &amp; Sec. 5.3)：</strong>
+            <em>"adaptive vertex splitting and merging introduces discrete topological changes that are inherently non-differentiable... $\mathcal{L}_{\mathrm{geo}} = \|\mathrm{sg}(N_{\mathrm{render}}) - N_{\mathrm{mesh}}\|_1$ encourages mesh normals to match high-fidelity 2DGS normals, guiding NDMR-Net to refine geometric details."</em>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: Act 4.1 New Metric Intuition — 3D Temporal Smoothness (3D-TS) -->
+      <section class="slide" data-id="s7" data-beats="2" data-title="Act 4.1 · 核心指标直觉：3D-TS（3D 时间平滑度）">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-target);background:rgba(46,196,182,0.14);border-color:rgba(46,196,182,0.35);">Act 4.1 · 指标直觉</span>
+            <h1 class="slide-title">为什么新增 $\mathrm{3D\text{-}TS}$ 指标？二阶差分直击“网格闪烁”</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+        <div class="stage"><canvas id="canvas-s7"></canvas></div>
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\mathrm{3D\text{-}TS} = \frac{1}{|\mathcal{V}|(T-2)} \sum_{i=1}^{|\mathcal{V}|}\sum_{t=2}^{T-1} \left\| \color{#ff6b6b}{\mathbf{v}_i^{t+1} - 2\mathbf{v}_i^t + \mathbf{v}_i^{t-1}} \right\|_2 \quad \text{（即顶点加速度模长的时序均值，越小越稳）}"></div>
+            <div class="beat-caption" id="s7-caption"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: Act 4.2 Benchmarks, Ablations, Efficiency & Honest Trade-off vs MaGS -->
+      <section class="slide" data-id="s8" data-beats="2" data-title="Act 4.2 · 三大基准全面对比、消融与效率">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-target);background:rgba(46,196,182,0.14);border-color:rgba(46,196,182,0.35);">Act 4.2 · 实验与消融</span>
+            <h1 class="slide-title">几何精度全面第一（$\mathrm{CD}\;0.659$、$\mathrm{3D\text{-}TS}\;0.05$），诚实看与 MaGS 的取舍</h1>
+          </div>
+          <span class="badge badge-paper">[PAPER_ASSET · Tables 1–4 &amp; Fig. exp_DG-MESH]</span>
+        </div>
+        <div class="stage">
+          <div class="split-stage">
+            <div class="card-list">
+              <div class="info-card">
+                <b>DG-Mesh 几何 + 时序平滑 + 效率（RTX 3090）</b>
+                <table class="mini-table" style="margin-top:4px;">
+                  <thead><tr><th>Method</th><th>CD$\downarrow$</th><th>EMD$\downarrow$</th><th>3D-TS$\downarrow$</th><th>PSNR$\uparrow$</th><th>$|V|$</th><th>Time / FPS</th></tr></thead>
+                  <tbody>
+                    <tr><td>DG-Mesh</td><td>0.697</td><td>0.130</td><td>0.91</td><td>30.67</td><td>82K</td><td>127m / 45</td></tr>
+                    <tr><td>D-2DGS</td><td>0.730</td><td>0.142</td><td>1.26</td><td>35.36</td><td>786K</td><td>186m / 71</td></tr>
+                    <tr><td>MaGS</td><td>1.719</td><td>0.108</td><td>0.08</td><td><b>39.69</b></td><td>0.5K</td><td>66m / 70</td></tr>
+                    <tr class="hl"><td>ToCo-Mesh</td><td>0.659</td><td>0.107</td><td>0.05</td><td>38.75</td><td>13K</td><td>75m / 72</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="info-card">
+                <b>HuMMan 真实人体大幅运动 &amp; 核心消融（DG-Mesh）</b>
+                <table class="mini-table" style="margin-top:4px;">
+                  <thead><tr><th>设置 / 基准</th><th>CD$\downarrow$</th><th>EMD$\downarrow$</th><th>PSNR$\uparrow$</th><th>关键发现</th></tr></thead>
+                  <tbody>
+                    <tr><td>HuMMan · MaGS</td><td>4.97</td><td>0.208</td><td>33.81</td><td>粗网格几何误差极大</td></tr>
+                    <tr class="hl"><td>HuMMan · Ours</td><td>0.92</td><td>0.147</td><td>33.08</td><td>CD 狂降 81%，手/脸清晰</td></tr>
+                    <tr><td>消融: Coarse+2DGS</td><td>1.513</td><td>0.110</td><td>38.29</td><td>无 Stage I 细分 CD 暴涨 2.3×</td></tr>
+                    <tr><td>消融: Refined+3DGS</td><td>0.814</td><td>0.124</td><td>39.51</td><td>3DGS 渲染略高但法向差、CD 变差</td></tr>
+                    <tr><td>消融: Only Merge</td><td>1.869</td><td>0.227</td><td>32.04</td><td>不能增面，完全失真</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card-list">
+              <div class="img-card">
+                <img src="./assets/exp_dgmesh.png" alt="DG-Mesh geometry comparison" />
+                <div class="cap">原文 Fig. exp_DG-MESH：ToCo-Mesh 表面光滑无漂浮碎块，同时严格保拓扑（支持共享 UV 贴图编辑）</div>
+              </div>
+              <div class="info-card">
+                <b>诚实评估：ToCo-Mesh vs MaGS 怎么选？</b><br/>
+                D-NeRF 上 MaGS 的纯渲染 PSNR 仍略高（$42.87$ vs $41.75\text{ dB}$），因为体积 3DGS 更擅长拟合像素；但只要你需要<b>高精度真实动态网格、UV 纹理编辑或低噪声几何</b>，ToCo-Mesh 在 CD（$0.659$ vs $1.719$）和 HuMMan（$0.92$ vs $4.97$）上形成代差优势！
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 4 原文总结 (Sec. 6.2 &amp; 6.4)：</strong>
+            <em>"ToCo-Mesh achieves the lowest error in most scenes while guaranteeing dynamic topological consistency... In Stage II, although 3DGS achieves slightly better rendering, its normal maps suffer from noise; Surface-Aligned 2DGS produces smoother normals and further improves mesh fidelity."</em>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: Act 5 Limitations (Author Self-Critique + Real Failure Case + [NEEDS_REPRO]) -->
+      <section class="slide" data-id="s9" data-beats="1" data-title="Act 5 · 局限性批判（含原文失败案例）与待复现槽位">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-error);background:rgba(255,107,107,0.14);border-color:rgba(255,107,107,0.35);">Act 5 · 批判与边界</span>
+            <h1 class="slide-title">局限性：从原文失败案例与自评出发 + 待复现边界槽位</h1>
+          </div>
+          <span class="badge badge-repro">[PAPER_ASSET + NEEDS_REPRO]</span>
+        </div>
+        <div class="stage">
+          <div class="split-stage">
+            <div class="card-list">
+              <div class="info-card" style="border-left:3px solid var(--c-error);">
+                <b>作者自评（Sec. 7 &amp; Sec. E.2）：</b><br/>
+                ① <b>单模板假设</b>：全场景共用一张 $M_{\mathrm{temp}}$，无法处理<b>多物体交互</b>或<b>物体撕裂/破碎</b>（建议结合 GauSTAR）；<br/>
+                ② <b>超参繁多敏感</b>：两阶段涉及十余项权重与阈值，需手动平衡平滑正则与高频锐度；<br/>
+                ③ <b>细小弱观测结构粘连</b>：右图原文失败案例（D-NeRF <i>Jumpingjacks</i>），无 SMPL 先验且手指并拢静止，导致手指过度平滑无法分开。
+              </div>
+              <div class="info-card" style="border-left:3px solid var(--c-method);">
+                <b>进一步批判发散：</b><br/>
+                ④ <b>粗引导网格天花板</b>：Stage I 冻结 $\{G_t\}$，若 Deformable-GS 初始运动场本身跟丢（如快速遮挡），后续绑定与细分也无法凭空救回；<br/>
+                ⑤ <b>75 分钟单场景耗时 + 多视角依赖</b>：距离单目野拍（in-the-wild）与前馈实时重建仍有明显距离。
+              </div>
+            </div>
+            <div class="card-list">
+              <div class="img-card">
+                <object data="./assets/failure_cases.pdf#toolbar=0&navpanes=0&scrollbar=0&view=FitH" type="application/pdf" style="width:100%;height:175px;border-radius:6px;background:#fff;"></object>
+                <div class="cap" style="color:var(--c-error);">[PAPER_ASSET · Sec. D.7] Jumpingjacks 手指粘连失效案例</div>
+              </div>
+              <div class="repro-card" style="width:100%; padding:14px 16px;">
+                <h3 style="font-size:14.5px;">⚠ [NEEDS_REPRO] 多体交互 / 初始引导网格跟丢验证槽位</h3>
+                <div class="repro-grid">
+                  <div class="repro-item"><div class="k">验证场景</div><div class="v">双人交互序列或强遮挡单目视频（检查 $G_t$ 偏差下的偏移自穿插）。</div></div>
+                  <div class="repro-item"><div class="k">替换路径</div><div class="v">复现后将对比视频放入 <code>assets/repro_multiobj.mp4</code> 替换。</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          <div class="quote-summary">
+            <strong>Act 5 原文总结 (Sec. 7 Conclusion)：</strong>
+            <em>"our current framework assumes a unified template mesh for the entire scene, which limits its applicability to scenarios involving multiple interacting objects or fragmentation. Future work could combine adaptive tessellation with topology-aware tracking such as GauSTAR."</em>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="btnPrev">← 上一步</button>
+    <span id="slideCounter">1 / 9</span>
+    <div class="beat-dots" id="beatDots"></div>
+    <button class="nav-btn" id="btnReplay">↻ 重播</button>
+    <button class="nav-btn" id="btnNotes">✎ 反馈</button>
+    <button class="nav-btn" id="btnNext">下一步 →</button>
+  </div>
+
+  <aside class="notes-drawer" id="notesDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:14px;">迭代反馈笔记</strong>
+      <button class="nav-btn" id="btnCloseNotes">✕</button>
+    </div>
+    <textarea id="notesText" placeholder="按 T 捕获 [Slide X · Beat Y] 定位并写修改意见..."></textarea>
+    <div class="notes-actions">
+      <button class="primary" id="btnCapture">+ 捕获当前页 (T)</button>
+      <button id="btnCopyNotes">复制全部</button>
+    </div>
+  </aside>
+
+  <script src="./deck-engine.js"></script>
+  <script>
+    // ---------- Slide 1: Per-frame TSDF vs MaGS Fixed vs ToCo-Mesh Adaptive ----------
+    const s1Caps = [
+      'Beat 1 [逐帧提网 · D-2DGS / DynaSurfGS]：每帧独立提取百万面片，细节好但顶点 ID 帧帧重排，网格严重闪烁无法贴 UV。',
+      'Beat 2 [固定模板 · MaGS]：跨帧拓扑严格一致，但面片分辨率死锁在初始 0.5K 粗糙网格，复杂几何细节（如手指/褶皱）丢失。',
+      'Beat 3 [ToCo-Mesh 本文]：规范空间自适应加密复杂区 + 精简平坦区，并广播到全时序——兼得高精度几何与严格跨帧一致！'
+    ];
+    PaperDeck.register('s1', {
+      onBeat(b) { PaperDeck.setCaption('s1-caption', s1Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s1'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const cols = [w * 0.19, w * 0.50, w * 0.81];
+        const titles = ['逐帧 TSDF（拓扑闪烁）', 'MaGS（分辨率死锁）', 'ToCo-Mesh（自适应保拓扑）'];
+        const colors = ['#ff6b6b', '#f2c94c', '#2ec4b6'];
+        const wave = Math.sin(t * 1.6) * 26;
+
+        for (let m = 0; m <= b; m++) {
+          const cx = cols[m], cy = h * 0.54, span = Math.min(115, w * 0.13);
+          ctx.fillStyle = colors[m]; ctx.font = '600 13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(titles[m], cx, h * 0.16);
+          // True target curve with sharp central bump
+          ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.25)' : 'rgba(255,255,255,0.24)';
+          ctx.setLineDash([4,4]); ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const u = i/40, x = cx - span + 2*span*u;
+            const bump = Math.exp(-Math.pow((u-0.5)*7, 2)) * 42;
+            const y = cy + Math.sin(u*Math.PI)*wave - bump;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+
+          // Draw mesh polyline
+          let us = m === 0 ? Array.from({length: 8}, (_, i) => (i + 0.3*Math.sin(t*6 + i))/7)
+                 : m === 1 ? [0, 0.33, 0.67, 1]
+                 : [0, 0.25, 0.38, 0.45, 0.5, 0.55, 0.62, 0.75, 1]; // adaptive dense in bump!
+          ctx.strokeStyle = colors[m]; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          const pts = us.map(u => {
+            const clamped = Math.max(0, Math.min(1, u));
+            const x = cx - span + 2*span*clamped;
+            const bump = Math.exp(-Math.pow((clamped-0.5)*7, 2)) * 42;
+            const y = cy + Math.sin(clamped*Math.PI)*wave - (m === 1 ? bump*0.25 : bump);
+            return [x, y];
+          });
+          pts.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+          ctx.stroke();
+          pts.forEach((p, i) => {
+            ctx.fillStyle = m === 0 ? (i%2===0 ? '#ff6b6b' : '#f2c94c') : colors[m];
+            ctx.beginPath(); ctx.arc(p[0], p[1], 4.2, 0, Math.PI*2); ctx.fill();
+          });
+        }
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // ---------- Slide 2: 3D Dual-Mesh Binding ----------
+    const s2Canvas = document.getElementById('canvas-s2');
+    const orbit2 = PaperDeck.createOrbit3D(s2Canvas, { yaw: -0.55, pitch: 0.44, dist: 5.1, fov: 450, autoSpin: 0.2 });
+    const s2H = document.getElementById('s2-h'), s2HVal = document.getElementById('s2-h-val');
+    s2H.addEventListener('input', () => s2HVal.textContent = Number(s2H.value).toFixed(2));
+    const s2Caps = [
+      'Beat 1 [粗引导面片 $G_t$]：蓝色大三角形随时间 $t$ 做大尺度刚性/非刚性运动（冻结不训练）。',
+      'Beat 2 [重心锚定 · 块 A]：模板顶点用可学习重心坐标 $(u,v,w)$ 绑定在父面片内部，天然继承 $G_t$ 的跨帧运动。',
+      'Beat 3 [法向精雕 · 块 B]：沿解析法向 $\\mathbf{n}_k^t$ 加上可学习偏移 $h$，雕刻出高分辨率模板网格 $M_{\\mathrm{temp}}$（可拖拽旋转 + 调 $h$ 滑块）。'
+    ];
+    PaperDeck.register('s2', {
+      onBeat(b) { PaperDeck.setCaption('s2-caption', s2Caps[b]); },
+      render(dt, t, b) {
+        orbit2.step(dt);
+        const { ctx, w, h } = PaperDeck.fitCanvas(s2Canvas);
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const sway = Math.sin(t * 1.2) * 0.22;
+        const vA = [-1.4, -0.35 + sway, 0.9], vB = [1.4, -0.35 - sway, 0.9], vC = [0, -0.25, -1.25];
+        const pG = [vA, vB, vC].map(v => orbit2.project(v, w, h, 26));
+        ctx.fillStyle = 'rgba(88,166,255,0.16)'; ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(pG[0].x, pG[0].y); ctx.lineTo(pG[1].x, pG[1].y); ctx.lineTo(pG[2].x, pG[2].y); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#58a6ff'; ctx.font = '600 13px Georgia, serif';
+        ctx.fillText('v_Aᵗ', pG[0].x - 28, pG[0].y + 14);
+        ctx.fillText('v_Bᵗ', pG[1].x + 8, pG[1].y + 14);
+        ctx.fillText('v_Cᵗ', pG[2].x - 8, pG[2].y - 10);
+
+        // Compute unit normal
+        const e1 = [vB[0]-vA[0], vB[1]-vA[1], vB[2]-vA[2]], e2 = [vC[0]-vA[0], vC[1]-vA[1], vC[2]-vA[2]];
+        let nx = e1[1]*e2[2]-e1[2]*e2[1], ny = e1[2]*e2[0]-e1[0]*e2[2], nz = e1[0]*e2[1]-e1[1]*e2[0];
+        if (ny < 0) { nx=-nx; ny=-ny; nz=-nz; }
+        const nl = Math.hypot(nx, ny, nz) || 1, n = [nx/nl, ny/nl, nz/nl];
+
+        if (b >= 1) {
+          // Sub-vertices on template mesh inside parent face
+          const barys = [[0.55,0.22,0.23],[0.22,0.55,0.23],[0.22,0.23,0.55],[0.33,0.33,0.34]];
+          const hVal = b >= 2 ? Number(s2H.value) : 0;
+          const basePts = barys.map(([u,v,w0]) => [0,1,2].map(k => u*vA[k]+v*vB[k]+w0*vC[k]));
+          const liftPts = basePts.map((pt, idx) => {
+            const mult = idx === 3 ? 1.25 : 0.45;
+            return [pt[0]+n[0]*hVal*mult, pt[1]+n[1]*hVal*mult, pt[2]+n[2]*hVal*mult];
+          });
+          // Draw template triangles
+          const subTris = [[0,1,3],[1,2,3],[2,0,3]];
+          subTris.forEach(tri => {
+            const p = tri.map(k => orbit2.project(liftPts[k], w, h, 26));
+            ctx.fillStyle = 'rgba(46,196,182,0.26)'; ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[1].x, p[1].y); ctx.lineTo(p[2].x, p[2].y); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          });
+          if (b >= 2) {
+            const arr = orbit2.drawArrow3D(ctx, basePts[3], liftPts[3], w, h, '#f2c94c', 2.6, 26);
+            ctx.fillStyle = '#f2c94c'; ctx.fillText('h · nₖᵗ', arr.b.x + 10, arr.b.y);
+          }
+        }
+      }
+    });
+
+    // ---------- Slide 3: Adaptive Vertex Splitting & Merging ----------
+    const s3Caps = [
+      'Beat 1 [分裂判据]：在面积前 $75\\%$ 的候选面中，用 $S_f = \\alpha\\mathcal{G}_f + \\beta\\bar{\\mathcal{K}}_f$ 锁定高梯度+高曲率面片。',
+      'Beat 2 [精准分裂]：选 $S_{\\mathrm{split}}=\\bar{l}_e/d_{\\mathrm{opp}}^2$ 最大的边，把对顶点正交投影到边上插入新点 $v_s$（限 $[0.2,0.8]$），改善局部度数均匀性！',
+      'Beat 3 [退化合并]：对不可见（$\\mathcal{C}_{\\mathrm{render}}=0$）或窄条退化（$\\mathcal{D}_f < 0.01$）的小面片执行边坍缩，削峰去噪并做碰撞检测防自穿插。'
+    ];
+    PaperDeck.register('s3', {
+      onBeat(b) { PaperDeck.setCaption('s3-caption', s3Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s3'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        // Left: Split Demo
+        const lx = w * 0.28, cy = h * 0.54;
+        const p1 = [lx - 110, cy + 55], p2 = [lx + 110, cy + 55], p3 = [lx, cy - 75], p4 = [lx, cy + 115];
+        ctx.fillStyle = '#2ec4b6'; ctx.font = '600 13.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Adaptive Split（高梯度/高曲率区加密）', lx, 32);
+        // Two shared triangles
+        ctx.fillStyle = b === 0 ? 'rgba(242,201,76,0.22)' : 'rgba(46,196,182,0.16)';
+        ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2.2;
+        [[p1,p2,p3],[p1,p2,p4]].forEach(tri => {
+          ctx.beginPath(); ctx.moveTo(...tri[0]); ctx.lineTo(...tri[1]); ctx.lineTo(...tri[2]); ctx.closePath(); ctx.fill(); ctx.stroke();
+        });
+        // Highlight split edge p1-p2
+        ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.stroke();
+        if (b >= 1) {
+          const vs = [lx + Math.sin(t)*8, cy + 55];
+          ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(...p3); ctx.lineTo(...vs); ctx.lineTo(...p4); ctx.stroke();
+          ctx.fillStyle = '#2ec4b6'; ctx.beginPath(); ctx.arc(vs[0], vs[1], 7, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = ink; ctx.font = '600 12px sans-serif'; ctx.fillText('新点 vₛ ∈ [0.2, 0.8]', vs[0], vs[1] - 12);
+        }
+
+        // Right: Merge Demo (Degenerate sliver triangle collapse)
+        const rx = w * 0.74;
+        ctx.fillStyle = '#ff6b6b'; ctx.font = '600 13.5px sans-serif';
+        ctx.fillText('Adaptive Merge（窄条退化/不可见面坍缩）', rx, 32);
+        const prog = b >= 2 ? (Math.sin(t * 1.8) * 0.5 + 0.5) : 0;
+        const m1 = [rx - 95, cy + 15], m2 = [rx + 95, cy + 15];
+        const mTop = [rx - 20 + 20*prog, cy - 10 + 25*prog]; // collapses onto edge!
+        ctx.fillStyle = 'rgba(255,107,107,0.24)'; ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(...m1); ctx.lineTo(...m2); ctx.lineTo(...mTop); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink; ctx.font = '12px sans-serif';
+        ctx.fillText(b >= 2 ? '窄条退化面 (D_f < 0.01) 坍缩清理 ✓' : '极扁退化三角形：h_min / l_max 极小', rx, cy + 64);
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // ---------- Slide 4: 3D Volumetric 3DGS vs Flat Surface-Aligned 2DGS ----------
+    const s4Canvas = document.getElementById('canvas-s4');
+    const orbit4 = PaperDeck.createOrbit3D(s4Canvas, { yaw: -0.42, pitch: 0.42, dist: 5.2, fov: 420, autoSpin: 0.22 });
+    const s4Caps = [
+      'Beat 1 [3DGS 局限]：体素 3D 椭球在表面内外鼓包重叠，缺乏明确法向，深度梯度算出的法向噪点大。',
+      'Beat 2 [Surface-Aligned 2DGS]：扁平 2D 圆盘面元紧贴三角面片，法向由局部标架精准定义，渲染法向图极其锐利！',
+      'Beat 3 [反向精修]：通过 $\\mathcal{L}_{\\mathrm{geo}}=\\|\\mathrm{sg}(\\mathbf{N}_{\\mathrm{render}})-\\mathbf{N}_{\\mathrm{mesh}}\\|_1$ 单向拉动网格顶点对齐 2DGS 高精法向。'
+    ];
+    PaperDeck.register('s4', {
+      onBeat(b) { PaperDeck.setCaption('s4-caption', s4Caps[b]); },
+      render(dt, t, b) {
+        orbit4.step(dt);
+        const { ctx, w, h } = PaperDeck.fitCanvas(s4Canvas);
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        // Base mesh plane
+        const plane = [[-1.6,-0.2,0.8],[1.6,-0.2,0.8],[1.6,-0.2,-0.8],[-1.6,-0.2,-0.8]].map(p => orbit4.project(p, w, h, 24));
+        ctx.fillStyle = 'rgba(88,166,255,0.14)'; ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); plane.forEach((p,i)=> i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Left: Volumetric 3DGS blobs
+        orbit4.drawEllipsoid3D(ctx, [-0.8, 0.15, 0], [0.42, 0.36, 0.38], 0.2, w, h, 'rgba(255,107,107,0.45)', '#ff6b6b', 24);
+        ctx.fillStyle = '#ff6b6b'; ctx.font = '600 12px sans-serif'; ctx.fillText('MaGS: 体积 3DGS（法向模糊）', 12, 24);
+
+        // Right: Flat 2DGS Surfel + crisp normal
+        if (b >= 1) {
+          orbit4.drawEllipsoid3D(ctx, [0.8, -0.05, 0], [0.52, 0.05, 0.48], 0, w, h, 'rgba(46,196,182,0.65)', '#2ec4b6', 24);
+          orbit4.drawArrow3D(ctx, [0.8, -0.05, 0], [0.8, 0.85, 0], w, h, '#2ec4b6', 2.6, 24);
+          ctx.fillStyle = '#2ec4b6'; ctx.fillText('ToCo-Mesh: 贴面 2DGS（锐利法向 N_render）', w * 0.42, 24);
+        }
+      }
+    });
+
+    // ---------- Slide 5: Open-Box Networks Dataflow ----------
+    const s5Caps = [
+      'Beat 1 [① MPE-Net]：稀疏控制点 $(\\mathcal{H},\\mathcal{N})$ 经 $L=10$ 位置编码 + MLP 提取全局姿态 $\\mathcal{E}_{\\mathrm{M}}$ 与顶点特征 $\\mathcal{E}_{\\mathrm{V}}$。',
+      'Beat 2 [② RSGD-Net]：8 层 256 宽 L4 跳连 MLP 预测 2DGS 切平面滑动 $(\\Delta u, \\Delta v)_i$，防止面元脱离流形。',
+      'Beat 3 [③ NDMR-Net]：8 层 256 宽多头 MLP 预测 $\\Delta\\mathbf{v}$ 精修网格 + 6 项 2DGS 残差（用 $\\theta_{\\mathrm{in}}, \\theta_{\\mathrm{rel}}$ 解耦旋转）。'
+    ];
+    PaperDeck.register('s5', {
+      onBeat(b) { PaperDeck.setCaption('s5-caption', s5Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s5'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const bgBox = PaperDeck.isLight() ? '#ffffff' : '#161b22';
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const nodes = [
+          { x: w*0.15, y: h*0.50, t1: '精修引导网格', t2: 'γ(H,N) L=10', c: '#58a6ff', show: 0 },
+          { x: w*0.43, y: h*0.50, t1: '① MPE-Net', t2: 'FC+ReLU → E_M,E_V', c: '#bc8cff', show: 0 },
+          { x: w*0.79, y: h*0.26, t1: '② RSGD-Net', t2: '8×256 L4跳连 → Δu,Δv', c: '#f2c94c', show: 1 },
+          { x: w*0.79, y: h*0.74, t1: '③ NDMR-Net', t2: '8×256 多头 → Δv+6残差', c: '#2ec4b6', show: 2 }
+        ];
+        [[0,1,0],[1,2,1],[1,3,2]].forEach(([a,d,req]) => {
+          if (b < req) return;
+          const n1 = nodes[a], n2 = nodes[d];
+          ctx.strokeStyle = n2.c; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(n1.x+60, n1.y); ctx.lineTo(n2.x-74, n2.y); ctx.stroke();
+          const p = (t*0.75)%1;
+          ctx.fillStyle = n2.c; ctx.beginPath(); ctx.arc(n1.x+60+(n2.x-74-(n1.x+60))*p, n1.y+(n2.y-n1.y)*p, 4.5, 0, Math.PI*2); ctx.fill();
+        });
+        nodes.forEach(n => {
+          if (b < n.show) return;
+          ctx.fillStyle = bgBox; ctx.strokeStyle = n.c; ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.roundRect(n.x-70, n.y-30, 140, 60, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = n.c; ctx.font = '600 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n.t1, n.x, n.y-6);
+          ctx.fillStyle = ink; ctx.font = '11px sans-serif'; ctx.fillText(n.t2, n.x, n.y+15);
+        });
+        ctx.textAlign = 'left';
+      }
+    });
+
+    // ---------- Slide 6: Interactive Two-Stage Training Dynamics ----------
+    const s6Slider = document.getElementById('s6-iter'), s6Val = document.getElementById('s6-iter-val');
+    s6Slider.addEventListener('input', () => {
+      const v = Number(s6Slider.value);
+      s6Val.textContent = v <= 10000 ? `${v} (Stage I)` : `${v} (Stage II)`;
+    });
+    const s6Targets = [0, 10000, 50000];
+    PaperDeck.register('s6', {
+      onBeat(b) {
+        const v = s6Targets[b]; s6Slider.value = v;
+        s6Val.textContent = v <= 10000 ? `${v} (Stage I)` : `${v} (Stage II)`;
+      },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s6'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const iter = Number(s6Slider.value);
+        const s1Prog = Math.min(1, iter / 10000);
+        const s2Prog = Math.max(0, (iter - 10000) / 40000);
+
+        const x0 = w * 0.08, x1 = w * 0.92, cy = h * 0.42;
+        // GT contour
+        ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.32)' : 'rgba(255,255,255,0.32)';
+        ctx.setLineDash([5,5]); ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const u = i/50, x = x0+(x1-x0)*u;
+          const y = cy - Math.sin(u*Math.PI)*36 - Math.sin(u*Math.PI*6)*14;
+          i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // Mesh vertices increase from 5 -> 19 during Stage I; smoothed by 2DGS normal in Stage II
+        const vCount = Math.round(5 + 14 * s1Prog);
+        ctx.strokeStyle = iter <= 10000 ? '#f2c94c' : '#2ec4b6'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < vCount; i++) {
+          const u = i / (vCount - 1), x = x0 + (x1 - x0) * u;
+          const gtY = cy - Math.sin(u*Math.PI)*36 - Math.sin(u*Math.PI*6)*14;
+          const spike = Math.sin(i * 5.7) * 12 * s1Prog * (1 - s2Prog); // small spikes in Stage I smoothed by Stage II!
+          const y = cy*(1-s1Prog) + gtY*s1Prog + spike;
+          i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+
+        // Draw 2DGS surfels in Stage II
+        if (iter > 10000) {
+          for (let i = 0; i < vCount - 1; i++) {
+            const u = (i + 0.5) / (vCount - 1), x = x0 + (x1 - x0) * u;
+            const y = cy - Math.sin(u*Math.PI)*36 - Math.sin(u*Math.PI*6)*14;
+            ctx.fillStyle = 'rgba(46,196,182,0.75)';
+            ctx.beginPath(); ctx.ellipse(x, y, 7, 2.5, 0, 0, Math.PI*2); ctx.fill();
+          }
+        }
+
+        const label = iter < 500 ? 'Iter 0：粗引导网格初始化（仅 5 顶点）'
+          : iter <= 10000 ? `Stage I (${iter}/10k)：Split/Merge 细分（顶点→${vCount}），略有尖刺`
+          : `Stage II (${iter-10000}/40k)：2DGS 反向法向抹平尖刺 + 收敛外观`;
+        ctx.fillStyle = ink; ctx.font = '600 12px sans-serif'; ctx.fillText(label, 12, 54);
+
+        // Loss curve bottom
+        const gx0 = w*0.10, gx1 = w*0.90, gy0 = h*0.68, gy1 = h*0.92;
+        ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(gx0,gy0); ctx.lineTo(gx0,gy1); ctx.lineTo(gx1,gy1); ctx.stroke();
+        // Divider at Stage I -> Stage II (20% of 50k)
+        const divX = gx0 + (gx1-gx0)*0.2;
+        ctx.strokeStyle = '#f2c94c'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(divX, gy0); ctx.lineTo(divX, gy1); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2.2; ctx.beginPath();
+        const prog = iter / 50000;
+        for (let i = 0; i <= 50; i++) {
+          const u = i/50; if (u > prog + 0.02) break;
+          const lx = gx0+(gx1-gx0)*u, lv = 0.06 + 0.88*Math.exp(-4.5*u);
+          i===0?ctx.moveTo(lx, gy1-(gy1-gy0)*lv):ctx.lineTo(lx, gy1-(gy1-gy0)*lv);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#f2c94c'; ctx.font = '11px sans-serif'; ctx.fillText('Stage I (10k)', gx0+4, gy0+12);
+        ctx.fillStyle = '#2ec4b6'; ctx.fillText('Stage II (40k · 2DGS 反向法向精修)', divX+8, gy0+12);
+      }
+    });
+
+    // ---------- Slide 7: 3D-TS Metric Intuition ----------
+    const s7Caps = [
+      'Beat 1 [逐帧提网 · 高 3D-TS]：顶点在相邻帧 $t-1, t, t+1$ 之间剧烈抖动，二阶差分加速度向量很大（D-2DGS: $1.26$）。',
+      'Beat 2 [ToCo-Mesh · 极低 3D-TS]：统一规范拓扑 + 平滑绑定让顶点轨迹丝滑连续，二阶差分趋近于 $0$（ToCo-Mesh: $0.05$，全场最低）！'
+    ];
+    PaperDeck.register('s7', {
+      onBeat(b) { PaperDeck.setCaption('s7-caption', s7Caps[b]); },
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s7'));
+        ctx.clearRect(0, 0, w, h); PaperDeck.drawGrid(ctx, w, h);
+        const ink = PaperDeck.isLight() ? '#1f2328' : '#e6edf3';
+        const xs = [0.22, 0.50, 0.78].map(u => w * u);
+        const ys = b === 0 ? [h*0.58, h*0.26 + Math.sin(t*8)*10, h*0.62] : [h*0.56, h*0.44, h*0.36];
+        const col = b === 0 ? '#ff6b6b' : '#2ec4b6';
+        ctx.strokeStyle = col; ctx.lineWidth = 3;
+        ctx.beginPath(); xs.forEach((x,i)=> i===0?ctx.moveTo(x,ys[i]):ctx.lineTo(x,ys[i])); ctx.stroke();
+        // Midpoint of t-1 and t+1 vs actual t -> exact 2nd-order finite difference!
+        const midY = (ys[0] + ys[2]) / 2;
+        ctx.strokeStyle = '#f2c94c'; ctx.setLineDash([4,4]); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(xs[0], ys[0]); ctx.lineTo(xs[2], ys[2]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(xs[1], midY); ctx.lineTo(xs[1], ys[1]); ctx.stroke();
+        xs.forEach((x,i) => {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, ys[i], 8, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = ink; ctx.font = '600 13px Georgia, serif';
+          ctx.fillText(['vᵢᵗ⁻¹', 'vᵢᵗ', 'vᵢᵗ⁺¹'][i], x - 14, ys[i] + 24);
+        });
+        ctx.fillStyle = '#f2c94c'; ctx.font = '600 13.5px sans-serif';
+        ctx.fillText(b === 0 ? '抖动二阶差分极大 → 3D-TS = 1.26 (闪烁)' : '轨迹平滑二阶差分极小 → 3D-TS = 0.05 (丝滑)', w*0.28, h*0.16);
+      }
+    });
+
+    PaperDeck.init();
+  </script>
+</body>
+</html>
