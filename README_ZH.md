@@ -17,7 +17,7 @@
 
 以 **MaGS**（*ICCV 2025 Highlight — Mesh-adsorbed Gaussian Splatting*）为例，直接体验生成的 3b1b 风格交互式动画课件：
 
-- **在线演示（GitHub Pages）**：https://danicayy.github.io/3b1b_viewer/demos/mags/deck.html *（在仓库 Settings → Pages 中选择 `main` 分支 `/ (root)` 即可开启）*
+- **在线演示（GitHub Pages）**：https://danicayy.github.io/3b1b_viewer/demos/mags/deck.html
 - **本地一键预览**：
   ```bash
   git clone https://github.com/Danicayy/3b1b_viewer.git

@@ -17,7 +17,7 @@
 
 Try the generated interactive 3b1b-style explainer for **MaGS** (*ICCV 2025 Highlight — Mesh-adsorbed Gaussian Splatting*):
 
-- **Online Demo (GitHub Pages)**: https://danicayy.github.io/3b1b_viewer/demos/mags/deck.html *(enable GitHub Pages on `main` → `/ (root)` to activate)*
+- **Online Demo (GitHub Pages)**: https://danicayy.github.io/3b1b_viewer/demos/mags/deck.html
 - **Local Preview**:
   ```bash
   git clone https://github.com/Danicayy/3b1b_viewer.git
