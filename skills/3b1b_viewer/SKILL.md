@@ -107,6 +107,8 @@ Create `asset-manifest.md` listing every visual beat and tagging its evidence ty
 
 ### Step 4: Fast Sanity Check & Deliver (No Auto Browser QA by Default)
 
-- **Default (Low-Token Path)**: Do **NOT** launch a browser subagent or screenshot loop after generating `deck.html` unless the user explicitly asks for automated visual QA. Instead, perform a quick static check (verify all local `assets/` files exist, every equation uses `aligned` for multi-equation blocks, no raw unescaped formulas, and `[NEEDS_REPRO]` slots are honest).
+- **Default (Low-Token Path)**: Do **NOT** launch a browser subagent or screenshot loop after generating `deck.html` unless the user explicitly asks for automated visual QA. Instead, enforce two root-cause safeguards:
+  1. **HTML-Native Beat Captions (Zero JS-String LaTeX)**: Put beat captions with LaTeX inside `<div class="beat-captions" hidden><p>...</p></div>` in HTML rather than JS string arrays — `deck-engine.js` auto-swaps and KaTeX-renders them, eliminating `'` quote collisions (`s_{k'}`) and `\n`/`\t` backslash bugs at the root.
+  2. **1-Second Node JS Syntax Check**: Run `node -e "const fs=require('fs'),h=fs.readFileSync('deck.html','utf8'),m=h.match(/<script>([\s\S]*?)<\/script>/);new Function(m[1]);console.log('JS OK');"`, verify all local `assets/` files exist, and confirm multi-equation blocks use `aligned`.
 - Present the deliverable to the user with the `SESSION_DIR` / `deck.html` path (or local server URL if already running), a brief summary of any `[NEEDS_REPRO]` slots, and remind them they can press **`T`** in the browser to capture `[Slide X · Beat Y]` notes for targeted iteration.
 - **When Iterating on User Feedback**: Update only the referenced slides/scenes rather than regenerating the whole deck.

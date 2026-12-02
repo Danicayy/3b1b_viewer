@@ -60,7 +60,18 @@ window.PaperDeck = (() => {
       const pct = ((slideIdx + (beatIdx + 1) / total) / slideEls.length) * 100;
       fill.style.width = `${pct}%`;
     }
-    const id = slideEls[slideIdx]?.dataset.id;
+    const activeSlide = slideEls[slideIdx];
+    // Root-cause fix for JS/LaTeX escaping bugs: read beat captions directly from HTML <div class="beat-captions">
+    if (activeSlide) {
+      const capSource = activeSlide.querySelectorAll('.beat-captions > *');
+      const capTarget = activeSlide.querySelector('.beat-caption');
+      if (capSource.length > 0 && capTarget) {
+        const chosen = capSource[Math.min(beatIdx, capSource.length - 1)];
+        capTarget.innerHTML = chosen.innerHTML;
+        renderMath(capTarget);
+      }
+    }
+    const id = activeSlide?.dataset.id;
     if (id && controllers[id]?.onBeat) controllers[id].onBeat(beatIdx);
   }
 

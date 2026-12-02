@@ -45,7 +45,9 @@ Every generated `deck.html` must support:
 ## Fast Static Checklist Before Delivering `deck.html` (Zero Browser Token Cost)
 
 Skip automated browser screenshot QA by default (only run it if the user explicitly asks). Before handing `deck.html` to the user, verify statically:
-1. All referenced `assets/` files exist (prefer native PNGs or `<object type="application/pdf">` for vector PDFs from arXiv rather than lossy rasterization).
+1. **HTML-Native Beat Captions (Root Fix)**: Store beat captions containing LaTeX in `<div class="beat-captions" hidden><p>Beat 1 ...</p><p>Beat 2 ...</p></div>` inside each `<section class="slide">` instead of JS string arrays (`deck-engine.js` automatically displays and KaTeX-renders the active beat's `<p>`). This eliminates JS quote collisions (`s_{k'}`) and backslash escaping bugs (`\nabla`, `\tau`, `\beta`) at the root.
+2. **Inline JS Syntax Check (Mandatory, 0.1s)**: Run `node -e "const fs=require('fs'),h=fs.readFileSync('deck.html','utf8'),m=h.match(/<script>([\s\S]*?)<\/script>/);new Function(m[1]);console.log('JS OK');"`.
+3. All referenced `assets/` files exist (prefer native PNGs or `<object type="application/pdf">` for vector PDFs from arXiv rather than lossy rasterization).
 2. Multi-equation display blocks use `\begin{aligned}...\end{aligned}` so they never clip horizontally.
 3. Canvas titles/labels leave clearance below `.stage-controls` (e.g., `y >= 52px` when a top-right slider exists).
 4. Every core formula has Block-Level + Atomic-Level provenance tags (`[解析·不训练]` / `[可学习]` / `[网络预测]` / `[外部输入]`), and `[NEEDS_REPRO]` slots never fabricate results.
