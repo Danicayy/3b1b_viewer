@@ -31,6 +31,7 @@ Every generated `deck.html` must support:
     - **Provenance-Tagged Symbol Legend**: Every symbol/function chip carries its semantic color, its **trainability/provenance tag** (`[解析·不训练]` / `[可学习]` / `[网络预测]` / `[外部输入]`), and its physical/geometric meaning.
   - **Training Dynamics Slide (Mandatory for Optimization/Learning Papers)**:
     - Include an interactive **Training Progress Slider (`Iter 0 → Converged`)** animating how the 3D/4D primitives, mesh, and loss curve evolve during optimization, paired with an explicit **Trainable vs. Non-Trainable Parameter Table** and **Forward → Loss → Backward (`∇`)** dataflow.
+  - **End-to-End Worked Case Study Slide (Mandatory before Act 5)**: Include one dedicated slide with a step-by-step interactive tracker (e.g., 5–6 stages) tracing **concrete numeric entities** (e.g., an on-surface point, a near-band floater, and an out-of-band outlier) all the way from initialization through every equation to the final reconstructed output.
   - **Built-in Theme Toggle**: `deck-engine.js` automatically provides a `☀ 浅色` / `☾ 3b1b深色` toggle (shortcut `D`), adapting CSS variables and Canvas grid/ink cleanly.
 - **Stage-First Viewport Budget & Collapsible Panels (Zero Crushed Visuals)**:
   - `.stage` is protected by `min-height: 46vh` and `.formula-strip` is capped at `max-height: 36vh` with internal scroll (`wheel` inside scrollable panels will not accidentally flip slides), so rich formulas or captions **never crush the top visualization**.
@@ -50,7 +51,10 @@ Every generated `deck.html` must support:
 
 Skip automated browser screenshot QA by default (only run it if the user explicitly asks). Before handing `deck.html` to the user, verify statically:
 1. **HTML-Native Beat Captions (Root Fix)**: Store beat captions containing LaTeX in `<div class="beat-captions" hidden><p>Beat 1 ...</p><p>Beat 2 ...</p></div>` inside each `<section class="slide">` instead of JS string arrays (`deck-engine.js` automatically displays and KaTeX-renders the active beat's `<p>`). This eliminates JS quote collisions (`s_{k'}`) and backslash escaping bugs (`\nabla`, `\tau`, `\beta`) at the root.
-2. **Inline JS Syntax Check (Mandatory, 0.1s)**: Run `node -e "const fs=require('fs'),h=fs.readFileSync('deck.html','utf8'),m=h.match(/<script>([\s\S]*?)<\/script>/);new Function(m[1]);console.log('JS OK');"`.
+2. **Inline JS & KaTeX Static Check (Mandatory, 0.1s)**:
+   - Run `node -e "const fs=require('fs'),h=fs.readFileSync('deck.html','utf8'),m=h.match(/<script>([\s\S]*?)<\/script>/);new Function(m[1]);console.log('JS OK');"`.
+   - Verify **zero Unicode `·` inside `\text{...}`** (KaTeX renders `·` inside `\text{...}` as red `\cdotp` — use `:` or `—` instead), zero bare `<`/`>` inside inline `$...$` (use `\lt`/`\gt`), and zero raw ASCII math (`f^t`, `L_SCP`, `CD_L1`) in HTML tables/cards.
+   - Verify every core formula & loss term includes **strict variable correspondence + a worked numeric example**, not just an abstract label.
 3. All referenced `assets/` files exist (prefer native PNGs or `<object type="application/pdf">` for vector PDFs from arXiv rather than lossy rasterization).
 2. Multi-equation display blocks use `\begin{aligned}...\end{aligned}` so they never clip horizontally.
 3. Canvas titles/labels leave clearance below `.stage-controls` (e.g., `y >= 52px` when a top-right slider exists).
