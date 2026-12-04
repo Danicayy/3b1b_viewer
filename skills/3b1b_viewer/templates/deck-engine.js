@@ -249,8 +249,58 @@ window.PaperDeck = (() => {
 
   function register(id, ctrl) { controllers[id] = ctrl; }
 
+  function toggleFormulaStrip(forceState) {
+    const active = slideEls[slideIdx];
+    const strip = active?.querySelector('.formula-strip');
+    if (!strip) return;
+    const collapsed = typeof forceState === 'boolean' ? forceState : !strip.classList.contains('collapsed');
+    strip.classList.toggle('collapsed', collapsed);
+    const btn = strip.querySelector('.strip-toggle');
+    if (btn) btn.textContent = collapsed ? '▴ 展开公式说明 (F)' : '▾ 收起说明 (F)';
+  }
+
+  function setupCollapsiblePanels() {
+    // 1. Add collapse/expand bar to every .formula-strip
+    document.querySelectorAll('.formula-strip').forEach(strip => {
+      if (strip.querySelector('.strip-bar')) return;
+      const bar = document.createElement('div');
+      bar.className = 'strip-bar';
+      const label = document.createElement('span');
+      label.className = 'strip-bar-label';
+      label.textContent = '公式与说明（可折叠以全屏看图）';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'strip-toggle';
+      btn.textContent = '▾ 收起说明 (F)';
+      btn.addEventListener('click', () => {
+        const collapsed = strip.classList.toggle('collapsed');
+        btn.textContent = collapsed ? '▴ 展开公式说明 (F)' : '▾ 收起说明 (F)';
+      });
+      bar.appendChild(label);
+      bar.appendChild(btn);
+      strip.insertBefore(bar, strip.firstChild);
+    });
+
+    // 2. Add compact ⚙ collapse button to .stage-controls that contain sliders or buttons
+    document.querySelectorAll('.stage-controls').forEach(ctrl => {
+      if (ctrl.querySelector('.ctrl-toggle')) return;
+      if (!ctrl.querySelector('input, button, select')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ctrl-toggle';
+      btn.title = '收起 / 展开参数控制条';
+      btn.textContent = '⚙ 收起';
+      btn.addEventListener('click', () => {
+        const collapsed = ctrl.classList.toggle('collapsed');
+        btn.textContent = collapsed ? '⚙ 参数' : '⚙ 收起';
+      });
+      ctrl.appendChild(btn);
+    });
+  }
+
   function init() {
     slideEls = Array.from(document.querySelectorAll('.slide'));
+    setupCollapsiblePanels();
     // Auto-inject theme toggle button into nav-bar so all decks get Dark/Light switching for free
     const nav = document.querySelector('.nav-bar');
     if (nav && !document.getElementById('btnTheme')) {
@@ -289,11 +339,14 @@ window.PaperDeck = (() => {
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevStep(); }
       else if (e.key.toLowerCase() === 'r') replaySlide();
       else if (e.key.toLowerCase() === 'd') toggleTheme();
+      else if (e.key.toLowerCase() === 'f') toggleFormulaStrip();
       else if (e.key.toLowerCase() === 'n') toggleNotes();
       else if (e.key.toLowerCase() === 't') captureNote();
     });
     window.addEventListener('wheel', e => {
       if (wheelLock || document.getElementById('notesDrawer')?.classList.contains('open')) return;
+      const scroller = e.target.closest('.formula-strip, .info-panel, .grid-cards, .stage');
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) return;
       if (Math.abs(e.deltaY) < 24) return;
       wheelLock = true;
       if (e.deltaY > 0) nextStep(); else prevStep();

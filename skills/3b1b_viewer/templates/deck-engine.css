@@ -61,22 +61,49 @@ html, body {
 .badge-paper { background: rgba(88,166,255,0.14); color: var(--c-input); border: 1px solid rgba(88,166,255,0.35); }
 .badge-repro { background: rgba(255,107,107,0.14); color: var(--c-error); border: 1px solid rgba(255,107,107,0.4); }
 .stage {
-  position: relative; flex: 1; min-height: 220px;
+  position: relative; flex: 1 1 58%; min-height: 46vh;
   background: var(--stage-bg);
   border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
+  transition: flex-basis 0.25s ease;
 }
 .stage canvas { width: 100%; height: 100%; display: block; }
 .stage-controls {
-  position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px;
+  position: absolute; top: 10px; right: 10px; z-index: 12;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  max-width: calc(100% - 20px);
   background: rgba(13,17,23,0.82); backdrop-filter: blur(8px);
-  border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 12px; color: var(--ink-muted);
+  border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; font-size: 11.5px; color: var(--ink-muted);
 }
-.stage-controls input[type="range"] { accent-color: var(--c-time); width: 110px; }
+.stage-controls input[type="range"] { accent-color: var(--c-time); width: 92px; }
+.stage-controls.collapsed > :not(.ctrl-toggle) { display: none !important; }
+.stage-controls.collapsed { padding: 4px 8px; gap: 0; }
+.ctrl-toggle {
+  background: transparent; border: 1px solid var(--border); color: var(--ink);
+  border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-toggle:hover { background: rgba(255,255,255,0.1); }
 .formula-strip {
+  position: relative; flex: 0 1 auto; max-height: 36vh; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: #30363d transparent;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-  padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 14px; display: flex; flex-direction: column; gap: 7px;
+  transition: max-height 0.25s ease, padding 0.25s ease;
 }
+.formula-strip.collapsed {
+  max-height: 38px; overflow: hidden; padding: 6px 14px;
+}
+.formula-strip.collapsed > :not(.strip-bar) { display: none !important; }
+.strip-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 11.5px; color: var(--ink-muted); user-select: none;
+}
+.strip-bar-label { font-weight: 600; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-toggle {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--ink);
+  border-radius: 999px; padding: 2px 10px; font-size: 11px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.strip-toggle:hover { border-color: var(--c-input); color: var(--c-input); }
 .formula-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .math-display { font-size: clamp(14px, 1.45vw, 18.5px); max-width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #30363d transparent; }
 .math-display .katex-display { margin: 0.2em 0; }

@@ -32,6 +32,10 @@ Every generated `deck.html` must support:
   - **Training Dynamics Slide (Mandatory for Optimization/Learning Papers)**:
     - Include an interactive **Training Progress Slider (`Iter 0 → Converged`)** animating how the 3D/4D primitives, mesh, and loss curve evolve during optimization, paired with an explicit **Trainable vs. Non-Trainable Parameter Table** and **Forward → Loss → Backward (`∇`)** dataflow.
   - **Built-in Theme Toggle**: `deck-engine.js` automatically provides a `☀ 浅色` / `☾ 3b1b深色` toggle (shortcut `D`), adapting CSS variables and Canvas grid/ink cleanly.
+- **Stage-First Viewport Budget & Collapsible Panels (Zero Crushed Visuals)**:
+  - `.stage` is protected by `min-height: 46vh` and `.formula-strip` is capped at `max-height: 36vh` with internal scroll (`wheel` inside scrollable panels will not accidentally flip slides), so rich formulas or captions **never crush the top visualization**.
+  - `deck-engine.js` automatically adds a **collapse/expand toggle (`▾ 收起说明 (F)` / `▴ 展开公式说明 (F)`)** to every `.formula-strip` (shortcut **`F`**) so viewers can fold the bottom text to view the 3D/2D stage at ~85% viewport height, AND automatically adds a **`⚙ 收起` / `⚙ 参数`** toggle to any `.stage-controls` containing sliders/buttons so parameter bars never obstruct the canvas.
+  - Keep on-stage beat captions concise (1–3 crisp sentences); for long secondary proofs, quotes, or extended tables, prefer collapsible panels or tabs.
 - **Responsive Readability**: Must look crisp at 1440×900, 1280×720, and narrow/phone widths without overlapping labels or clipped math.
 
 ## Designing Great Per-Slide Animations

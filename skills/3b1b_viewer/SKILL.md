@@ -102,7 +102,7 @@ Create `asset-manifest.md` listing every visual beat and tagging its evidence ty
   - Dark mathematical canvas (`#0D1117` background, `#161B22` elevated cards, `#E6EDF3` primary ink, `#8B949E` secondary ink).
   - Restrained, semantically locked palette (e.g., Blue `#58A6FF` = input / geometry, Gold `#F2C94C` = key mechanism / motion, Coral `#FF6B6B` = error / failure / constraint violation, Teal `#2EC4B6` = proposed solution / aligned output, Purple `#BC8CFF` = latent / field / time $t$).
   - Computer Modern / KaTeX for all math; crisp sans-serif for short UI labels.
-  - Spacious layout with generous breathing room; readable on both laptop and smaller screens.
+  - Spacious layout with generous breathing room; readable on both laptop and smaller screens. Protect the visual `.stage` (never let bottom text/formula panels or floating slider bars crush or cover the animation — rely on `deck-engine`'s built-in collapsible `.formula-strip` (`F`) and collapsible `.stage-controls` (`⚙`)).
 - **HTML Deck Mode**: Build `deck.html` from [templates/deck-starter.html](./templates/deck-starter.html). Each slide = one clear principle, with smooth step-by-step animation states, replay button, symbol hover/highlight legend for equations, and slide-level feedback capture.
 - **Manim Mode**: Follow [references/manim-video-guide.md](./references/manim-video-guide.md) with one `Scene` class per beat and low-res preview → inspect → revise → high-res master.
 
