@@ -267,11 +267,22 @@ window.PaperDeck = (() => {
     applyTheme(saved);
 
     renderMath(document.body);
-    window.addEventListener('load', () => {
-      renderMath(document.body);
-      const id = slideEls[slideIdx]?.dataset.id;
-      if (id && controllers[id]?.onBeat) controllers[id].onBeat(beatIdx);
-    });
+    const ensureMathReady = () => {
+      if (window.katex && window.renderMathInElement) {
+        renderMath(document.body);
+        const id = slideEls[slideIdx]?.dataset.id;
+        if (id && controllers[id]?.onBeat) controllers[id].onBeat(beatIdx);
+        return true;
+      }
+      return false;
+    };
+    window.addEventListener('DOMContentLoaded', ensureMathReady);
+    window.addEventListener('load', ensureMathReady);
+    // Fallback polling up to 4s in case defer CDN scripts finish after DOMContentLoaded
+    let mathTries = 0;
+    const mathTimer = setInterval(() => {
+      if (ensureMathReady() || ++mathTries > 20) clearInterval(mathTimer);
+    }, 200);
     window.addEventListener('keydown', e => {
       if (document.activeElement.tagName === 'TEXTAREA') return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextStep(); }
