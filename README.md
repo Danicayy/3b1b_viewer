@@ -15,19 +15,19 @@
 
 ## Live Interactive Demo
 
-Try the generated interactive 3b1b-style explainer for **MaGS** (*ICCV 2025 Highlight — Mesh-adsorbed Gaussian Splatting*):
+Try the generated interactive 3b1b-style explainer for **GSPrior** (*CVPR 2026 — 3D Gaussian Splatting with Self-Constrained Priors for High Fidelity Surface Reconstruction*, arXiv:2603.19682):
 
-- **Online Demo (GitHub Pages)**: https://danicayy.github.io/3b1b_viewer/demos/mags/deck.html
+- **Online Demo (GitHub Pages)**: https://danicayy.github.io/3b1b_viewer/demos/gsprior/deck.html
 - **Local Preview**:
   ```bash
   git clone https://github.com/Danicayy/3b1b_viewer.git
   cd 3b1b_viewer
-  python3 -m http.server 8765 --directory demos/mags
+  python3 -m http.server 8765 --directory demos/gsprior
   # Open http://localhost:8765/deck.html
   ```
-- Also included: **ToCo-Mesh** (`demos/toco-mesh/deck.html`, arXiv:2609.29529)
+- Also included: **MaGS** (`demos/mags/deck.html`, ICCV 2025 Highlight) & **ToCo-Mesh** (`demos/toco-mesh/deck.html`, arXiv:2609.29529)
 
-> **Tip**: Drag any 3D Canvas (e.g., Slide 3 & Slide 6) to orbit in 360°, use the **Training Iteration Slider** (Slide 7) to watch reconstruction converge, and press **`D`** to switch between **3b1b Dark** and **Academic Light** themes!
+> **Tip**: Drag any 3D Canvas (e.g., Slide 1, Slide 4 TSDF 3D Correspondence, Slide 5 Trilinear Interpolation) to orbit in 360°, step through the **End-to-End 3-Gaussian Case Study** (Slide 9), press **`F`** to collapse/expand the formula panel for full-screen visuals, and press **`D`** to switch between **3b1b Dark** and **Academic Light** themes!
 
 ---
 

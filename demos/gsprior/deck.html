@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSPrior · 3b1b 交互式精读 (CVPR 2026)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="./deck-engine.css" />
+  <style>
+    .q-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(242, 201, 76, 0.16); color: #f2c94c; border: 1px solid rgba(242, 201, 76, 0.42);
+    }
+    [data-theme="light"] .q-pill { background: rgba(180, 83, 9, 0.1); color: #b45309; border-color: rgba(180, 83, 9, 0.3); }
+    .prov-tag {
+      font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 4px;
+      background: rgba(88, 166, 255, 0.16); color: #79c0ff; white-space: nowrap;
+    }
+    .prov-tag.learn { background: rgba(46, 196, 182, 0.18); color: #2ec4b6; }
+    .prov-tag.frozen { background: rgba(188, 140, 255, 0.18); color: #d2a8ff; }
+    .prov-tag.input { background: rgba(242, 201, 76, 0.18); color: #f2c94c; }
+    [data-theme="light"] .prov-tag { background: rgba(37,99,235,0.12); color: #1d4ed8; }
+    [data-theme="light"] .prov-tag.learn { background: rgba(13,148,136,0.12); color: #0f766e; }
+    [data-theme="light"] .prov-tag.frozen { background: rgba(124,58,237,0.12); color: #6d28d9; }
+    [data-theme="light"] .prov-tag.input { background: rgba(180,83,9,0.12); color: #b45309; }
+
+    .quote-bar {
+      margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--c-mech);
+      background: rgba(242, 201, 76, 0.06); border-radius: 0 6px 6px 0;
+      font-size: 11.5px; color: var(--ink-muted); line-height: 1.45;
+    }
+    .quote-bar em { color: var(--ink); font-style: italic; }
+
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+      width: 100%; height: 100%; padding: 14px; box-sizing: border-box; overflow-y: auto;
+    }
+    .p-card {
+      background: rgba(22, 27, 34, 0.85); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    [data-theme="light"] .p-card { background: rgba(255,255,255,0.92); border-color: rgba(15,23,42,0.12); }
+    .p-card.highlight { border-color: #2ec4b6; box-shadow: 0 0 0 1px rgba(46,196,182,0.35); }
+    .p-card h3 { margin: 0; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .p-card p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-muted); }
+    .p-card .papers { font-size: 11.5px; color: var(--ink); font-weight: 600; }
+
+    .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05); color: var(--ink); font-size: 12px; cursor: pointer;
+    }
+    [data-theme="light"] .tab-btn { border-color: rgba(15,23,42,0.18); background: rgba(15,23,42,0.04); }
+    .tab-btn.active { background: #2ec4b6; color: #0d1117; border-color: #2ec4b6; font-weight: 700; }
+
+    .split-stage {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px;
+      width: 100%; height: 100%; padding: 10px 14px; box-sizing: border-box;
+    }
+    .canvas-wrap { position: relative; width: 100%; height: 100%; min-height: 220px; }
+    .canvas-wrap canvas { width: 100%; height: 100%; display: block; border-radius: 8px; }
+    .info-panel {
+      background: rgba(22, 27, 34, 0.78); border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px; padding: 12px 14px; overflow-y: auto; font-size: 12.5px; line-height: 1.55;
+    }
+    [data-theme="light"] .info-panel { background: rgba(255,255,255,0.92); border-color: rgba(15,23,42,0.12); }
+    .info-panel h4 { margin: 0 0 6px; font-size: 13.5px; color: var(--ink); }
+    .info-panel ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink-muted); }
+    .info-panel li { margin-bottom: 5px; }
+
+    table.paper-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    table.paper-tbl th, table.paper-tbl td {
+      padding: 5px 7px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left;
+    }
+    [data-theme="light"] table.paper-tbl th, [data-theme="light"] table.paper-tbl td { border-color: rgba(15,23,42,0.1); }
+    table.paper-tbl th { color: var(--ink-muted); font-weight: 600; }
+    table.paper-tbl tr.ours-row td { color: #2ec4b6; font-weight: 700; background: rgba(46,196,182,0.08); }
+
+    .q-index {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
+    }
+    .q-item {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45;
+    }
+    [data-theme="light"] .q-item { background: rgba(15,23,42,0.03); border-color: rgba(15,23,42,0.1); }
+    .q-item strong { color: #f2c94c; }
+    [data-theme="light"] .q-item strong { color: #b45309; }
+
+    @media (max-width: 900px) {
+      .grid-cards, .split-stage, .q-index { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck">
+    <div class="slides" id="slides">
+
+      <!-- SLIDE 1: Act 1 · Tags, Story & Q2 -->
+      <section class="slide active" data-id="s1" data-beats="3" data-title="Act 1 · 显式 vs 隐式 & 3DGS 的表面痛点 (Q2)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 1 · Motivation</span>
+            <span class="q-pill">答疑 Q2</span>
+            <div class="tag-row">
+              <span class="tag-pill">自约束</span>
+              <span class="tag-pill">表面重建</span>
+              <span class="tag-pill">多视角</span>
+              <span class="tag-pill">逐场景优化</span>
+              <span class="tag-pill">CVPR 2026</span>
+            </div>
+            <h1 class="slide-title">什么是 Explicit / Implicit？为何 NeRF 是隐式，而 3DGS 重建表面会“漂浮”？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <canvas id="canvas-s1"></canvas>
+          <div class="stage-controls">
+            <span>🖱 拖拽可 3D 旋转</span>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\underbrace{\color{#bc8cff}{F_{\theta}(\mathbf{x}, \mathbf{d}) \to (\sigma, \mathbf{c})}}_{\text{隐式 NeRF：几何藏在 MLP 权重里，无显式点}} \quad \text{vs.} \quad \underbrace{\color{#58a6ff}{\{g_j = (\boldsymbol{\mu}_j, \mathbf{R}_j, \mathbf{S}_j, o_j, \mathbf{c}_j)\}_{j=1}^{J}}}_{\text{显式 3DGS：可直接枚举/移动/删除的 3D 椭球列表}}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (Implicit 隐式 — NeRF)：</strong>场景没有任何存下来的顶点或点云，全部藏在连续神经网络 $F_\theta(\mathbf{x})$ 的权重里。只有沿着光线采样查询无数坐标 $\mathbf{x}$，才能“隐式地”看出密度 $\sigma$ 或等值面 $\mathrm{SDF}(\mathbf{x})=0$。</p>
+              <p><strong>Beat 2 (Explicit 显式 — 3DGS)：</strong>几何以显式列表 $\{g_j\}$ 存在，每个高斯都有明确的 3D 中心 $\boldsymbol{\mu}_j$、形状与不透明度 $o_j$，渲染极快且可直接增删改坐标。</p>
+              <p><strong>Beat 3 (痛点引出)：</strong>但 3DGS 只受 2D RGB 图像监督时，椭球可以<strong>漂浮在物体表面内外</strong>（红球）来“凑出”正确的 2D 颜色，导致提取出的 3D 表面凹凸不平、充满浮游噪点（floaters）。</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文引用 (Sec. 1, p. 1)：</strong><em>“Learning explicit 3D Gaussian functions with attributes like color and opacity, 3DGS represents scenes as radiance fields... However, it is still limited in recovering accurate geometry.”</em> — 3DGS 显式高效，但缺乏显式 3D 几何约束。
+            </div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color: var(--c-time)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="F_\theta(\mathbf{x})"></span><span class="sym-desc">隐式神经场 MLP <span class="prov-tag learn">可学习</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-input)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\boldsymbol{\mu}_j, o_j"></span><span class="sym-desc">显式高斯中心与不透明度 <span class="prov-tag learn">可学习</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-error)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\text{Floaters}"></span><span class="sym-desc">偏离真实表面的漂浮高斯</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: Act 2 · Prior Work Deconstructed (Q4) -->
+      <section class="slide" data-id="s2" data-beats="2" data-title="Act 2 · 前人方法提供了什么先验？谁是自约束？ (Q4)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 2 · Prior Methods</span>
+            <span class="q-pill">答疑 Q4</span>
+            <h1 class="slide-title">论文提到的前人方法都用了什么先验？它们算自约束吗？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <div class="grid-cards">
+            <div class="p-card">
+              <h3><span>① 外部数据驱动先验</span><span class="prov-tag input">非自约束 · 外部先验</span></h3>
+              <div class="papers">DN-Splatter [48], MonoSDF [59], GauSSTR [25], FMGS [68]</div>
+              <p><strong>提供什么先验：</strong>用外部预训练大模型（如单目深度/法线估计网络、传感器深度、基础视觉模型）预测每张图的深度/法线来监督 3DGS。</p>
+              <p style="color:#ff6b6b;"><strong>瓶颈：</strong>尺度不一致（scale ambiguity）、跨场景泛化差，复杂/未见场景易引入错误几何，且需额外对齐优化。</p>
+            </div>
+
+            <div class="p-card">
+              <h3><span>② 联合训练神经隐式场</span><span class="prov-tag frozen">混合约束 · 需额外 MLP</span></h3>
+              <div class="papers">GS-Pull [4], GS-UDF [3], GSDF [58], 3DGSR [39], GOF [60]</div>
+              <p><strong>提供什么先验：</strong>在优化 3DGS 的同时，额外训练一个神经网络 SDF/UDF（或四面体不透明度场），强迫高斯贴合该神经隐式面的零等值面。</p>
+              <p style="color:#ff6b6b;"><strong>瓶颈：</strong>训练慢、网络耦合复杂；如 GS-Pull 把“拉向表面”放进梯度反传，梯度噪声导致局部细节丢失和震荡。</p>
+            </div>
+
+            <div class="p-card">
+              <h3><span>③ 2D 多视角/局部几何正则</span><span class="prov-tag">部分自约束 · 仅 2D 空间</span></h3>
+              <div class="papers">2DGS [21], GSurfel [9], PGSR [1], SuGaR [20], QGS [5]</div>
+              <p><strong>提供什么先验：</strong>把高斯压扁成 2D 盘片（surfel）或平面高斯，施加 2D 渲染深度-法线一致性、跨视角单应变换（PGSR）或密度场正则（SuGaR）。</p>
+              <p style="color:#ff6b6b;"><strong>瓶颈：</strong>仅在 2D 像素空间监督，缺乏<strong>3D 空间内的直接带宽约束</strong>，无法定点精准删除/拉回漂浮的 3D 高斯，易局部过平滑。</p>
+            </div>
+
+            <div class="p-card highlight">
+              <h3><span style="color:#2ec4b6;">④ GSPrior (本文) · 3D 自约束 TSDF 先验</span><span class="prov-tag learn">纯自约束 · 零额外网络</span></h3>
+              <div class="papers">Takeshi Noda, Yu-Shen Liu, Zhizhong Han (CVPR 2026)</div>
+              <p><strong>提供什么先验：</strong>直接把当前 3DGS 渲染出的多视角深度图融合为 <strong>3D TSDF 网格 $f^t$</strong>（零额外 MLP、零外部预训练模型！）。</p>
+              <p style="color:#2ec4b6;"><strong>突破：</strong>利用 $f^t$ 在 3D 空间划定表面带宽，直接对具体高斯执行<strong>离群剔除 + 不透明度分配 + 坐标投影更新</strong>，并周期性由粗到细收紧。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (前人三大路线)：</strong>① 借外部预训练模型（有域偏移/尺度问题）；② 另训一个神经 SDF MLP（慢且梯度噪声大）；③ 只做 2D 多视角正则如 PGSR/2DGS（缺 3D 空间定点约束）。</p>
+              <p><strong>Beat 2 (本文定位)：</strong>GSPrior 站在 PGSR 的平面高斯与多视角损失基础上，用<strong>免训练的 3D TSDF 网格</strong>充当隐式距离场先验——兼具隐式场的 3D 全局连续性与显式 3DGS 的高速！</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文引用 (Sec. 2, p. 3)：</strong><em>“Different from all these methods, our method introduces a prior that can be derived from the depth maps to directly impose constraints on 3D Gaussians in a geometry-aware manner.”</em>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: Act 3 · Bootstrapping Loop & Coarse-to-Fine (Q1 & Q5a) -->
+      <section class="slide" data-id="s3" data-beats="3" data-title="Act 3 · 漂浮 GS 为何能自约束？左右脚为何不塌？ (Q1 & Q5a)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 3 · Core Intuition</span>
+            <span class="q-pill">答疑 Q1 &amp; Q5a</span>
+            <h1 class="slide-title">高斯本来是漂浮的，深度也是它渲染的——“左右脚互相踩”为什么不会塌？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <canvas id="canvas-s3"></canvas>
+          <div class="stage-controls">
+            <span>训练步数 Iter:</span>
+            <input type="range" id="s3-iter" min="0" max="30000" step="500" value="10000" />
+            <span id="s3-iter-val">10,000</span>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\underbrace{\color{#58a6ff}{\{v_i\}_{i=1}^I}}_{\text{真实多视角图像 (硬锚点)}} \xrightarrow[\text{3DGS 优化}]{\mathcal{L}_{\mathrm{RGB}}, \mathcal{L}_{\mathrm{NS}}, \mathcal{L}_{\mathrm{NM}}} \underbrace{\color{#2ec4b6}{\{g_j\}}}_{\text{左脚：局部 3D 高斯}} \xrightarrow[\text{Splatting}]{\mathcal{S}} \color{#f2c94c}{\{d'_i(t)\}} \xrightarrow[\text{多视角融合滤波}]{\mathcal{F}} \underbrace{\color{#bc8cff}{f^t \text{ (带宽 }\sigma^t\text{)}}}_{\text{右脚：全局 3D TSDF}} \xrightarrow[\text{剔除/投影/}L_{\mathrm{SCP}}]{\text{3D 几何反馈}} \color{#2ec4b6}{\{g_j\}}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (多视角视差原理 · 为何 2D RGB 能把多数高斯钉在表面？)：</strong>如果只有 1 个相机，漂浮在射线上的红球确实能蒙混过关；但有几十个相机时，<strong>漂浮红球从侧面相机 $C_2$ 看会投影到错误的背景像素上</strong>，立刻触发 RGB 报错！只有落在多条射线交点（真实表面）上，才能同时满足所有相机。</p>
+              <p><strong>Beat 2 (纯 RGB 的 3 个盲区 &amp; 为何需要 TSDF 接管)：</strong>在<strong>纯色无纹理区</strong>、<strong>视角相关作弊薄片</strong>、<strong>物体内部</strong>，2D RGB 确实管不住漂浮高斯！所以先用前 10k 步靠多视角 RGB + $L_{\mathrm{Depth}}/L_{\mathrm{NS}}/L_{\mathrm{NM}}$ 训出粗轮廓，再用 <strong>TSDF 多视角加权平均</strong>滤掉单视角浮游点，接着直接对 3D 坐标做<strong>带外删除 + Eq. 5 投影 + $L_{\mathrm{SCP}}$</strong>——这才是真正“规定了 3D 位置”的一步！</p>
+              <p><strong>Beat 3 (由粗到细收紧 · 拖动上方滑块体验)：</strong>真实多视角图 $\{v_i\}$ 是踩在地上的台阶，每 5,000 步（直到 20,000 步）重新融合 $f^t$ 并收紧截断带宽 $\sigma^t: 1 \to 0.5 \to 0.25$。前期宽容不误杀，后期收紧雕刻高频细节。</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文引用 (Sec. 3.1 &amp; Supp. Sec. 1)：</strong><em>“The TSDF grid $f^t$ is updated every 5000 iterations up to iteration 20000. The bandwidth scaling is set to $1, 0.5, 0.25$... We enable $L_{SCP}$ at 10000 iteration.”</em>
+            </div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color: var(--c-input)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\{v_i\}"></span><span class="sym-desc">多视角真值图像 <span class="prov-tag input">外部锚点</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-mech)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="d'_i(t)"></span><span class="sym-desc">当前视角渲染深度 <span class="prov-tag">解析渲染</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-time)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\sigma^t"></span><span class="sym-desc">截断带宽 $1\to 0.5\to 0.25$ <span class="prov-tag frozen">调度超参</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: Act 3 · 3D Correspondence Simulation of TSDF Fusion (Q3) -->
+      <section class="slide" data-id="s4" data-beats="4" data-title="Act 3 · 3D 对应性模拟：先渲染表面深度，再体素查表做 TSDF (Q3)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 3 · TSDF 3D Correspondence</span>
+            <span class="q-pill">答疑 Q3 · 对应性原则</span>
+            <h1 class="slide-title">3D 完整模拟：先由 3DGS 渲染表面深度 $d'_i$，再固定体素 $\mathbf{v}$ 查表相减！</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <canvas id="canvas-s4"></canvas>
+          <div class="stage-controls" style="flex-wrap:wrap;gap:10px;">
+            <span>🖱 拖拽3D旋转</span>
+            <span>移动待测体素 $z_v$:</span>
+            <input type="range" id="s4-zv" min="2.2" max="7.0" step="0.1" value="3.2" style="width:90px;" />
+            <span id="s4-zv-val">3.2m</span>
+            <span>带宽 $\sigma^t$:</span>
+            <input type="range" id="s4-sigma" min="0.5" max="2.5" step="0.1" value="1.5" style="width:72px;" />
+            <span id="s4-sigma-val">1.5m</span>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned}
+            &\underbrace{\color{#58a6ff}{d'_i(u,v) = \sum_{k=1}^{K} w_k \, z_{ki}}}_{\text{Step 0 (还没体素)：3DGS 射线 }\alpha\text{-blending 渲染的“表面深度” (Eq. 1)}}, \qquad \underbrace{\color{#2ec4b6}{\mathbf{v}_{\mathrm{cam},i}} = \mathbf{R}_i\mathbf{v} + \mathbf{t}_i = (x_v, y_v, \color{#2ec4b6}{z_v})^\top,\;(u,v)=\Pi(\mathbf{K}_i\mathbf{v}_{\mathrm{cam},i})}_{\text{Step 1：固定 3D 体素 }\mathbf{v}\text{，算它到相机 }i\text{ 的深度 }z_v\text{ 与投影像素 }(u,v)} \\
+            &\underbrace{\color{#f2c94c}{\mathrm{tsdf}_i(\mathbf{v})} = \mathrm{clip}\!\left(\frac{\color{#58a6ff}{d'_i(u,v)} - \color{#2ec4b6}{z_v}}{\color{#bc8cff}{\sigma^t}},\; -1,\; +1\right)}_{\text{Step 2：同一射线上 (表面深度 }d'_i - \text{体素深度 }z_v)\text{ 除以 }\sigma^t\text{ 截断}}, \qquad \underbrace{\color{#bc8cff}{f^t(\mathbf{v})} = \frac{\sum_{i=1}^{I} w_i\,\mathrm{tsdf}_i(\mathbf{v})}{\sum_{i=1}^{I} w_i}}_{\text{Step 3：遍历全部相机 }i=1\dots I\text{ 对同一体素投票平均}}
+            \end{aligned}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (Step 0 · 还没体素！为什么能渲染出表面深度 $d'_i$？)：</strong>在划分体素之前，3DGS 先用 Eq. 1 把渲染颜色 $\mathbf{c}_k$ 换成高斯深度 $z_{ki}$ 做 $\alpha$-blending。光线一撞到物体最外层不透明高斯，权重 $w_k$ 飙升挡住后面——就像<strong>虚拟激光测距仪</strong>，得到相机 $i$ 在像素 $(u,v)$ 上撞到估计表面的距离 $d'_i(u,v) = 5.0\text{ m}$！</p>
+              <p><strong>Beat 2 (Step 1 · 划分 3D 体素，拖动 $z_v$ 滑块看严格对应！)：</strong>把 3D 空间划成体素网格，挑出一个固定体素 $\mathbf{v}$。$z_v$ 是<strong>待测体素到相机 $i$ 的距离</strong>，$(u,v)$ 是它投影到相机屏上的唯一像素，用来去现成深度图 $d'_i$ 里查出同一条射线上的表面距离 $5.0\text{ m}$。若 $z_v = 3.2\text{ m}$，则 $d'_i - z_v = +1.8\text{ m} \gt 0$（表面前空气）；把 $z_v$ 拖过 $5.0\text{ m}$ 则变负（物体内部）！</p>
+              <p><strong>Beat 3 (Step 2 · 除以 $\sigma^t$ 截断到 $[-1, +1]$)：</strong>超出 $\pm\sigma^t$ 窄带的体素被截断为 $+1$（远处空气）或 $-1$（深层内部），窄带内保留精确平滑的距离比例。</p>
+              <p><strong>Beat 4 (Step 3 · 多个相机对同一个体素 $\mathbf{v}$ 投票平均)：</strong>相机 $p_1, p_2, p_3$ 分别把<strong>同一个 3D 体素 $\mathbf{v}$</strong> 投影到各自的渲染深度图 $d'_1, d'_2, d'_3$ 里算一次 $\mathrm{tsdf}_i(\mathbf{v})$，最后加权平均得到稳健的 $f^t(\mathbf{v})$！</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文引用 (Sec. 3.1, Eq. 1–2, p. 3)：</strong><em>“$d'_i = \mathcal{S}(\{g_j\}, \{z_{ji}\}, p_i)$... $f^t = \mathcal{F}(\{d'_i(t)\})$. With the distance field $f^t$, we can regard the zero-level set as a coarse surface estimation.”</em>
+            </div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color: var(--c-input)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="d'_i(u,v)"></span><span class="sym-desc">Step 0 预渲染的激光撞击表面深度 <span class="prov-tag">Eq. 1 渲染</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-target)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="z_v"></span><span class="sym-desc">Step 1 固定体素 $\mathbf{v}$ 到相机 $i$ 的深度 <span class="prov-tag">外参变换</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-time)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="(u,v)"></span><span class="sym-desc">对齐同一条相机射线的投影像素 <span class="prov-tag frozen">查表桥梁</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: Act 3 · Logic-First Derivation of Trilinear Interpolation, 2nd-Order Oscillation & Densification-Pull-Readapt -->
+      <section class="slide" data-id="s5" data-beats="3" data-title="Act 3 · 逻辑推导：1D→3D 插值 + 二阶导震荡 + 密化归位与多视角不等价 (Q6 & Q7)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 3 · First-Principles Logic</span>
+            <span class="q-pill">答疑 Q6 &amp; Q7 + 追问闭环</span>
+            <h1 class="slide-title">从 1D 推出三线性插值 + 二阶导为何震荡 + 密化后先拉再删与多视角为何无等价轨迹</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <div class="split-stage">
+            <div class="canvas-wrap">
+              <canvas id="canvas-s5a"></canvas>
+              <div class="stage-controls" style="top:8px;right:8px;">
+                <div class="tab-row" id="s5-dim-tabs">
+                  <button class="tab-btn active" data-dim="1d">1D 线段</button>
+                  <button class="tab-btn" data-dim="2d">2D 正方形</button>
+                  <button class="tab-btn" data-dim="3d">3D 体素</button>
+                </div>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="canvas-s5b"></canvas>
+              <div class="stage-controls" style="top:8px;right:8px;">
+                <div class="tab-row" id="s5-logic-tabs">
+                  <button class="tab-btn active" data-mode="osc">① 二阶导震荡</button>
+                  <button class="tab-btn" data-mode="dens">② 密化→拉回→重学色</button>
+                  <button class="tab-btn" data-mode="equiv">③ 多视角无等价轨迹</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\begin{aligned}
+            &\underbrace{\color{#58a6ff}{(1-x_j)v_0 + x_j v_1} = v_0 + (v_1-v_0)x_j}_{\text{1D 两点平均}} \;\xrightarrow{\text{再沿 }y_j, z_j\text{ 平均并展开}}\; \underbrace{\color{#58a6ff}{s_j = f^t(\boldsymbol{\mu}_j) = a_0 + a_1 x_j + a_2 y_j + a_3 z_j + a_4 x_j y_j + \dots + a_7 x_j y_j z_j}}_{\text{Q7 — } x_j,y_j,z_j\in[0,1]\text{ 为 GS 中心在体素内相对位置，}a_0\dots a_7\text{ 为 8 顶点值加减组合}} \\
+            &\underbrace{\color{#ff6b6b}{\frac{\partial\mathcal{L}}{\partial\boldsymbol{\mu}_j} = \frac{\partial\mathcal{L}}{\partial\boldsymbol{\mu}'_j}\!\left(\mathbf{I} - \nabla f\nabla f^\top - f\nabla^2 f\right)}}_{\text{放进梯度优化：二阶导 }\nabla^2 f\text{ 放大噪声并震荡}} \quad \text{vs.} \quad \underbrace{\color{#2ec4b6}{\boldsymbol{\mu}_j \leftarrow \boldsymbol{\mu}_j - s_j \nabla f^t(\boldsymbol{\mu}_j)}}_{\text{Q6 — 仅在密化后无梯度归位，再由后续 Adam 重学颜色}}
+            \end{aligned}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (左图点 1D→2D→3D 看清插值本质)：</strong>$x_j,y_j,z_j \in [0,1]$ 是<strong>第 $j$ 个高斯中心在所在体素内的相对比例</strong>；$a_0\dots a_7$ 就是 8 个体素顶点值的加减组合；$x_j y_j$ 是 2D 两次加权 $(1-x)(1-y)$ 展开自然产生的交叉项！<strong>为什么必须插值？</strong>① 筛 $|s_j|=1$；② 分群算 $L_{\mathrm{SCP}}$；③ <strong>如果不插值直接查最近体素，求梯度 $\boldsymbol{\mu}_j\pm 10^{-4}$ 落在同一体素里相减恒得 $0$！</strong></p>
+              <p><strong>Beat 2 (右图① 二阶导为何震荡 + ② 密化→先拉回→再剔除→重学颜色)：</strong>把拉动塞进计算图会触发链式法则里的<strong>二阶导 $\nabla^2 f$</strong>，将网格噪声放大几十倍。GSPrior 改在每次 <strong>3DGS 密化（Clone 补空洞 / Split 分裂大高斯，每 100 步）</strong>刚产生新漂浮点时，<strong>先用 Eq. 5 拉回窄带内高斯</strong>，再删仍在带外（$|s_j|=1,\;\nabla f=\mathbf{0}$ 推不动）的噪点，随后用 100+ 步 Adam 在正确表面上<strong>重新适配颜色与形状</strong>！</p>
+              <p><strong>Beat 3 (右图③ 为何不存在“表面外→表面上”的解析等价转化轨迹？)：</strong>单视角下沿相机射线等比缩放确实严格等价；但多视角下相机 $C_1$ 的等价落点 $P_1$ 与相机 $C_2$ 的落点 $P_2$ <strong>根本不是同一个 3D 点</strong>，加上 $\alpha$-blending 遮挡顺序突变，数学上无解！因此沿法向最短路径推到 $P_\perp$ 再由 Adam 多视角重配平是最优解法。</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文引用 (Sec. 3.2, Eq. 4–5, p. 4)：</strong><em>“We do not involve the pulling into the iterative optimization... With densified Gaussians, we first pull all Gaussians toward the surface using Eq. 5, and then remove the Gaussians outliers that are still outside the band.”</em>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: Act 3 · Opacity Control (L_SCP), Removal & Scheduling -->
+      <section class="slide" data-id="s6" data-beats="3" data-title="Act 3 · 三大几何约束：不透明度控制 L_SCP 与离群剔除">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 3 · Gaussian Constraints</span>
+            <h1 class="slide-title">在 TSDF 窄带内，如何精准控制每个高斯的不透明度 $o_j$ 并清理顽固离群点？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <canvas id="canvas-s6"></canvas>
+          <div class="stage-controls">
+            <span>内外分界阈值 $\delta^t$:</span>
+            <input type="range" id="s6-delta" min="0.1" max="0.7" step="0.05" value="0.3" />
+            <span id="s6-delta-val">0.30 (论文默认)</span>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\color{#2ec4b6}{L_{\mathrm{SCP}}} = \frac{1}{M}\!\left(\underbrace{\sum_{g_k \in \mathcal{N}_{\mathrm{on}}} \color{#f2c94c}{\varepsilon_k}\,(\color{#2ec4b6}{o_k} - 1)^2}_{\text{表面内 } |s_k| \le \delta^t\text{：推向完全不透明 } o_k \to 1} + \underbrace{\sum_{g_{k'} \in \mathcal{N}_{\mathrm{off}}} \color{#f2c94c}{\varepsilon_{k'}}\,\color{#ff6b6b}{o_{k'}^2}}_{\text{偏离表面 } \delta^t < |s_{k'}| \le 1\text{：推向透明 } o_{k'} \to 0}\right), \qquad \color{#f2c94c}{\varepsilon_j = \frac{1}{(1 + |s_j|)^2}}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (按插值距离 $s_j$ 划成三类区域)：</strong>① 带外 $|s_j|=1$（红色叉）直接<strong>删除</strong>；② 表面核心区 $|s_j|\le\delta^t$（青色 $\mathcal{N}_{\mathrm{on}}$）鼓励不透明 $o_k\to 1$；③ 窄带边缘区 $\delta^t \lt |s_j| \le 1$（橙色 $\mathcal{N}_{\mathrm{off}}$）压低不透明度 $o_{k'}\to 0$。</p>
+              <p><strong>Beat 2 (距离权重 $\varepsilon_j = \frac{1}{(1+|s_j|)^2}$)：</strong>右下方权重曲线显示：越靠近零等值面（$|s_j|\to 0$），权重 $\varepsilon_j$ 越接近 $1$，监督越强；越靠近带边界（$|s_j|\to 1$），权重降到 $0.25$，柔和过渡不硬切。</p>
+              <p><strong>Beat 3 (拖动 $\delta^t$ 滑块复现论文 Fig. 13 结论)：</strong>$\delta^t = 0.1$ 太苛刻，把真表面点误判为离群（CD 恶化到 0.626）；$\delta^t \ge 0.5$ 太宽松，纵容浮游点（CD 0.581–0.588）；$\delta^t = 0.3$ 最佳（CD 0.574）！<strong>调度顺序：</strong>$L_{\mathrm{SCP}}$ 每步都算；每次密化后先做 Eq. 5 投影，再删掉仍在带外的离群点。</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文引用 (Sec. 3.2, Eq. 3 &amp; Supp. Sec. 3)：</strong><em>“We impose the opacity constraint in each iteration, and apply pulling and then outlier removal strategies after each densification... we set $\delta^t$ to $0.3$ by default.”</em>
+            </div>
+          </div>
+          <div class="symbol-legend">
+            <div class="sym-chip" style="--chip-color: var(--c-target)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="o_k, o_{k'}"></span><span class="sym-desc">高斯不透明度 <span class="prov-tag learn">可学习</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-mech)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\varepsilon_j"></span><span class="sym-desc">距离衰减权重 <span class="prov-tag frozen">解析·不反传</span></span></div>
+            <div class="sym-chip" style="--chip-color: var(--c-time)"><span class="sym-dot"></span><span class="sym-name math-inline" data-tex="\delta^t = 0.3"></span><span class="sym-desc">表面/离群分类阈值 <span class="prov-tag frozen">超参数</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: Act 3 · Complete Loss Audit & Training Dynamics (Q8) -->
+      <section class="slide" data-id="s7" data-beats="3" data-title="Act 3 · 全景拆解：Eq. 10 五大 Loss 与完整训练流 (Q8)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 3 · Full Loss &amp; Training</span>
+            <span class="q-pill">答疑 Q8</span>
+            <h1 class="slide-title">Eq. 10 的五大 Loss 各自管什么？点击切换逐项解剖 + 训练参数清单</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <div class="split-stage">
+            <div class="canvas-wrap">
+              <canvas id="canvas-s7"></canvas>
+              <div class="stage-controls" style="top:8px;left:8px;right:auto;">
+                <div class="tab-row" id="s7-tabs">
+                  <button class="tab-btn active" data-loss="rgb">1. $L_{\mathrm{RGB}}$</button>
+                  <button class="tab-btn" data-loss="depth">2. $L_{\mathrm{Depth}}$</button>
+                  <button class="tab-btn" data-loss="ns">3. $L_{\mathrm{NS}}$</button>
+                  <button class="tab-btn" data-loss="nm">4. $L_{\mathrm{NM}}$</button>
+                  <button class="tab-btn" data-loss="scp">5. $L_{\mathrm{SCP}}$ (本文)</button>
+                </div>
+              </div>
+            </div>
+            <div class="info-panel" id="s7-detail"></div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="L = \underbrace{\color{#58a6ff}{L_{\mathrm{RGB}}}}_{\text{外观+跨视角光度}} + \underbrace{0.01\,\color{#f2c94c}{L_{\mathrm{Depth}}}}_{\text{射线深度压缩}} + \underbrace{0.1\,\color{#bc8cff}{L_{\mathrm{NS}}}}_{\text{单视角法线-深度}} + \underbrace{0.1\,\color{#ff6b6b}{L_{\mathrm{NM}}}}_{\text{跨视角单应几何}} + \underbrace{0.01\,\color{#2ec4b6}{L_{\mathrm{SCP}}}}_{\text{本文 TSDF 自约束}}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (前四项来自平面 3DGS / 2DGS / PGSR 底座)：</strong>$L_{\mathrm{RGB}}$ 保颜色与跨视角纹理一致，$L_{\mathrm{Depth}}$ 把沿射线厚厚一团高斯压成薄片，$L_{\mathrm{NS}}$ 让渲染法线与深度推算的法线一致，$L_{\mathrm{NM}}$ 用跨视角单应矩阵闭环 $\mathbf{h}_r \to \mathbf{H}_{rm}\mathbf{h}_r \to \mathbf{H}_{mr}\mathbf{H}_{rm}\mathbf{h}_r$ 校验平面几何。</p>
+              <p><strong>Beat 2 (第五项 $L_{\mathrm{SCP}}$ + 非 Loss 几何更新 = 本文核心)：</strong>前四项全是 2D 视角空间约束；本文加入的 3D TSDF 先验提供 $L_{\mathrm{SCP}}$（每步优化 $o_j$）+ 密化后的坐标投影（Eq. 5）与离群删除，把 3D 空间浮游点一网打尽。</p>
+              <p><strong>Beat 3 (哪些参数可训练？)：</strong><strong>唯一被 Adam 梯度更新的</strong>只有 3D 高斯属性 $\{\boldsymbol{\mu}_j, \mathbf{R}_j, \mathbf{S}_j, o_j, \mathbf{c}_j\}$；TSDF 网格 $f^t$、插值距离 $s_j$、梯度 $\nabla f^t$、权重 $\varepsilon_j$ 和相机位姿全为<strong>解析/冻结量，不训练任何额外神经网络</strong>！</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: Act 4 · Metrics Intuition (PSNR/MAE/SSIM/NCC) & Fig. 6 Error Map (Q5b) -->
+      <section class="slide" data-id="s8" data-beats="3" data-title="Act 4 · 指标直觉与图 6 误差图：PSNR/MAE/SSIM/NCC (Q5b)">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill">Act 4 · Metrics &amp; Results</span>
+            <span class="q-pill">答疑 Q5b</span>
+            <h1 class="slide-title">PSNR、MAE、SSIM、NCC 怎么算？图 6 的 Error Map 又是在算什么误差？</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT] + [PAPER_ASSET]</span>
+        </div>
+
+        <div class="stage">
+          <div class="split-stage">
+            <div class="canvas-wrap">
+              <canvas id="canvas-s8"></canvas>
+              <div class="stage-controls" style="top:8px;right:8px;flex-wrap:wrap;">
+                <span>噪声:</span><input type="range" id="s8-noise" min="0" max="0.35" step="0.01" value="0.08" style="width:70px;" />
+                <span>亮度增益:</span><input type="range" id="s8-bright" min="0.5" max="1.6" step="0.05" value="1.0" style="width:70px;" />
+              </div>
+            </div>
+            <div class="info-panel">
+              <h4>🔍 图 6 vs 图 4/图 7 的 Error Map 千万别混！</h4>
+              <ul>
+                <li><strong style="color:#ff6b6b;">图 6 (Rendering Error Map, p. 5)：</strong>算的是<strong>2D 渲染图像像素误差</strong> $|v_{\mathrm{pred}}(p) - v_{\mathrm{gt}}(p)|$（对应表 1 的 PSNR），越红说明该像素渲染颜色与真值偏差越大。</li>
+                <li><strong style="color:#58a6ff;">图 4 &amp; 图 7 (Surface Error Map, p. 3/6)：</strong>算的是<strong>3D 几何点/网格到真值表面的欧氏距离</strong>（对应表 2 的 Chamfer Distance CD），越偏黄/红说明 3D 表面偏离真值越远。</li>
+              </ul>
+              <h4 style="margin-top:10px;">📊 论文真实定量结果 (Tab. 1, 2, 5)</h4>
+              <div class="tab-row" id="s8-tbl-tabs" style="margin-bottom:4px;">
+                <button class="tab-btn active" data-tbl="nerf">NeRF-Syn (Tab.1)</button>
+                <button class="tab-btn" data-tbl="dtu">DTU (Tab.2)</button>
+                <button class="tab-btn" data-tbl="abl">消融 (Tab.5)</button>
+              </div>
+              <div id="s8-tbl-wrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\mathrm{PSNR} = 10\log_{10}\!\frac{\mathrm{MAX}^2}{\mathrm{MSE}}, \quad L_{\mathrm{MAE}} = \frac{1}{N}\sum|v_{\mathrm{gt}}-v_{\mathrm{pred}}|, \quad \mathrm{SSIM} = \frac{(2\mu_x\mu_y+T_1)(2\sigma_{xy}+T_2)}{(\mu_x^2+\mu_y^2+T_1)(\sigma_x^2+\sigma_y^2+T_2)}, \quad \mathrm{NCC} = \frac{\sum(x_i-\mu_x)(y_i-\mu_y)}{\sqrt{\sum(x_i-\mu_x)^2}\sqrt{\sum(y_i-\mu_y)^2}}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (PSNR &amp; MAE — 像素级绝对误差)：</strong>$\mathrm{MSE} = \frac{1}{N}\sum(v_{\mathrm{gt}}-v_{\mathrm{pred}})^2$，$\mathrm{PSNR}$ 是其对数分贝（越大越好，+3 dB 代表 MSE 减半）；$L_{\mathrm{MAE}}$ 是 L1 绝对值平均，比 MSE 对离群像素更稳健。</p>
+              <p><strong>Beat 2 (SSIM &amp; NCC — 结构与光照不变性，试试拖动“亮度增益”滑块！)：</strong>SSIM 同时衡量亮度($\mu$)、对比度($\sigma$)与结构($\sigma_{xy}$)；而 <strong>NCC 去均值并除以标准差</strong>，对跨视角线性光照变化<strong>完全不变</strong>（把亮度增益拉到 1.5，PSNR/MAE 暴跌，但 NCC 依然保持 <code>1.000</code>！），因此最适合跨视角 Patch 匹配！</p>
+              <p><strong>Beat 3 (论文实测验证)：</strong>在 NeRF-Synthetic ($\mathrm{CD}_{L1}$ 1.87, PSNR 34.21)、DTU (Mean CD 0.50, 仅需 42min vs NeuS &gt;12h) 和 TNT (F1 0.51) 上全面领先；消融实验（Tab. 5）证实去掉 $f^t$ 会让 CD 从 0.50 恶化到 0.56。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9 (NEW): End-to-End Worked Case Study (Iter 0 -> Iter 30,000) -->
+      <section class="slide" data-id="s9case" data-beats="6" data-title="Act 4 · 端到端完整案例：追踪 3 个高斯从 Iter 0 跑到 30,000 步">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-target);background:rgba(46,196,182,0.14);border-color:rgba(46,196,182,0.35);">Act 4 · End-to-End Walkthrough</span>
+            <h1 class="slide-title">端到端具体案例：追踪 3 个高斯 ($g_A, g_B, g_C$) 从 Iter 0 跑到 30,000 步！</h1>
+          </div>
+          <span class="badge badge-concept">[ANIMATED_CONCEPT]</span>
+        </div>
+
+        <div class="stage">
+          <div class="split-stage">
+            <div class="canvas-wrap">
+              <canvas id="canvas-s9case"></canvas>
+              <div class="stage-controls" style="top:8px;left:8px;right:auto;">
+                <div class="tab-row" id="s9case-tabs">
+                  <button class="tab-btn active" data-st="0">① 预热密化</button>
+                  <button class="tab-btn" data-st="1">② 渲染+TSDF</button>
+                  <button class="tab-btn" data-st="2">③ 插值算 $s_j$</button>
+                  <button class="tab-btn" data-st="3">④ 先拉再删</button>
+                  <button class="tab-btn" data-st="4">⑤ $L_{\mathrm{SCP}}$+重学色</button>
+                  <button class="tab-btn" data-st="5">⑥ 最终建网</button>
+                </div>
+              </div>
+            </div>
+            <div class="info-panel" id="s9case-detail"></div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="math-display" data-tex="\text{真实表面 } d_{\mathrm{true}}=5.0\text{ m}:\quad \color{#2ec4b6}{g_A(5.05\text{ m},\;o{=}0.65)} \;\big|\; \color{#f2c94c}{g_B(4.55\text{ m},\;o{=}0.60)} \;\big|\; \color{#ff6b6b}{g_C(3.20\text{ m},\;o{=}0.55)}"></div>
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Step 1 (Iter 0–5,000 · 预热与密化)：</strong>仅靠 $L_{\mathrm{RGB}}+L_{\mathrm{Depth}}+L_{\mathrm{NS}}+L_{\mathrm{NM}}$ 建出粗轮廓（真实表面在 $5.0\text{ m}$）。每 100 步密化（Clone/Split）后，空间里出现了 3 个典型高斯：$g_A$（贴近表面 $5.05\text{ m}$）、$g_B$（微漂 $4.55\text{ m}$）、$g_C$（远处垃圾浮游点 $3.20\text{ m}$）。</p>
+              <p><strong>Step 2 (Iter 5,000 · Eq. 1 渲染深度 + Eq. 2 融合 TSDF $f^0$)：</strong>先由 3DGS 用 $\alpha$-blending 渲染多视角深度图 $d'_i(u,v)\approx 5.0\text{ m}$；再划分 3D 世界体素并融合，设定首轮宽截断带 $\sigma^0=1.0\text{ m}$（窄带范围 $[4.0\text{ m}, 6.0\text{ m}]$）。</p>
+              <p><strong>Step 3 (Eq. 12 三线性插值算 $s_j$)：</strong>对 3 个高斯分别插值出符号距离：$s_A=(5.0-5.05)/1.0=-0.05$（表面核心区）；$s_B=(5.0-4.55)/1.0=+0.45$（窄带偏离区，梯度 $\nabla f^0\neq\mathbf{0}$）；$s_C=\mathrm{clip}((5.0-3.20)/1.0,-1,1)=+1.00$（带外截断区，梯度 $\nabla f^0=\mathbf{0}$）。</p>
+              <p><strong>Step 4 (密化后 · 先拉回 Eq. 5，再剔除 $|s_j|=1$)：</strong><strong>先拉回！</strong>$g_B$ 因在窄带内梯度非零，Eq. 5 直接覆盖坐标把它从 $4.55\text{ m}$ 拉到 $\approx 4.98\text{ m}$（成功获救！）；而 $g_C$ 在带外常数区 $\nabla f^0=\mathbf{0}$ 推不动，拉完后仍在 $|s_C|=1 \Rightarrow$ <strong>直接删除 $g_C$！</strong></p>
+              <p><strong>Step 5 (Iter 10,000–20,000 · $L_{\mathrm{SCP}}$ + 颜色重适配 + 带宽收紧)：</strong>获救的 $g_B$ 与 $g_A$ 现都落在 $|s|\le 0.3$ 表面区，$L_{\mathrm{SCP}}$ 把 $o_A, o_B$ 推向 $1.0$；后续 Adam 迭代用 $L_{\mathrm{RGB}}$ 在正确表面上重新调好它们的颜色与形状；每 5k 步重融 $f^t$ 并收紧 $\sigma^t: 1.0\to 0.5\to 0.25\text{ m}$！</p>
+              <p><strong>Step 6 (Iter 30,000 · 最终表面提取)：</strong>浮游点 $g_C$ 已被清除，$g_A, g_B$ 紧贴 $5.0\text{ m}$ 表面且高不透明；渲染出极干净的多视角深度图，做一次最终 TSDF + Marching Cubes 输出高保真 3D 网格！</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: Act 5 · Critique, [NEEDS_REPRO] & Q1–Q8 Quick Map -->
+      <section class="slide" data-id="s9" data-beats="2" data-title="Act 5 · 局限性批判与 Q1–Q8 总览地图">
+        <div class="slide-header">
+          <div class="header-left">
+            <span class="act-pill" style="color:var(--c-error);background:rgba(255,107,107,0.14);border-color:rgba(255,107,107,0.35);">Act 5 · Critique &amp; Index</span>
+            <h1 class="slide-title">批判性复盘：GSPrior 的隐藏假设、待复现边界失效，以及你的 8 个问题速查</h1>
+          </div>
+          <span class="badge badge-repro">[NEEDS_REPRO]</span>
+        </div>
+
+        <div class="stage" style="overflow-y:auto;padding:12px 16px;box-sizing:border-box;">
+          <div class="repro-card" style="margin:0 0 10px 0;max-width:none;">
+            <h3>⚠ 隐藏假设与待复现边界失效槽位（论文未展示，绝不虚构）</h3>
+            <div class="repro-grid">
+              <div class="repro-item"><div class="k">① 强反光 / 透明材质</div><div class="v">当物体存在镜面反射或半透明（如玻璃/金属）时，3DGS 渲染的深度图本身偏到虚像位置，TSDF 融合会把错误深度固化为“错误自约束”，需在 <code>Shiny Blender / NeRO</code> 场景复现验证。</div></div>
+              <div class="repro-item"><div class="k">② 极稀疏视角（Sparse Views）</div><div class="v">TSDF 滤波依赖“多视角共识消噪”；若只有 3–6 张图，浮游点无法被多视角抵消，开启 $f^t$ 可能反而把早期空洞或误删放大。</div></div>
+              <div class="repro-item"><div class="k">③ 固定体素网格分辨率极限</div><div class="v">规则 3D 体素网格在超大无界场景（如街景）面临显存 $O(N^3)$ 与薄结构欠采样权衡，过窄的 $\sigma^t=0.25$ 可能误删极细电线或树叶。</div></div>
+              <div class="repro-item"><div class="k">④ 复现替换路径</div><div class="v">运行官方 <code>takeshie/GSPrior</code> 对比有/无 $f^t$（<code>w/</code> vs <code>w/o</code>）后，将真实对比图/视频放入 <code>assets/repro_edge_cases.mp4</code> 即可替换本槽位。</div></div>
+            </div>
+          </div>
+
+          <div class="q-index">
+            <div class="q-item"><strong>Q1 漂浮 GS 为何能做约束？</strong> → <b>Slide 3</b>：前 10k 步先预热，多视角 TSDF 融合滤掉单视角浮游点，且带宽 $\sigma^t$ 由宽到窄。</div>
+            <div class="q-item"><strong>Q2 Explicit vs Implicit &amp; NeRF</strong> → <b>Slide 1</b>：3DGS 显式存椭球列表；NeRF 隐式藏在 MLP $F_\theta(\mathbf{x})$ 权重里。</div>
+            <div class="q-item"><strong>Q3 TSDF 体素划分与正负</strong> → <b>Slide 4</b>：划 3D 世界包围盒，算 $\mathrm{clip}((d'_i-z_v)/\sigma^t, -1, 1)$，多视角加权平均。</div>
+            <div class="q-item"><strong>Q4 前人方法的先验分类</strong> → <b>Slide 2</b>：外部深度(DN-Splatter)、神经 SDF(GS-Pull/GSDF)、2D 正则(2DGS/PGSR)、3D 自约束(本文)。</div>
+            <div class="q-item"><strong>Q5a 左右脚互相踩为何不塌？</strong> → <b>Slide 3</b>：真实多视角 RGB 图是地面锚点，TSDF 融合引入了全局 3D 共识新信息。</div>
+            <div class="q-item"><strong>Q5b PSNR/MAE/SSIM/NCC &amp; 图 6</strong> → <b>Slide 8</b>：四指标交互实验室 + 图 6 是 2D RGB 渲染误差（区别于图 4/7 的 3D 表面距离）。</div>
+            <div class="q-item"><strong>Q6 投影更新 vs 梯度优化</strong> → <b>Slide 5</b>：Eq. 5 不进计算图、仅在密化后直接覆盖坐标，彻底避免二阶梯度震荡。</div>
+            <div class="q-item"><strong>Q7 为何要三线性插值？&amp; Q8 全 Loss</strong> → <b>Slide 5 &amp; 7</b>：体素离散而 $\boldsymbol{\mu}_j$ 连续，需 Eq. 12 插值；Slide 7 逐项拆解 Eq. 10 五大 Loss。</div>
+          </div>
+        </div>
+
+        <div class="formula-strip">
+          <div class="formula-main">
+            <div class="beat-caption"></div>
+            <div class="beat-captions" hidden>
+              <p><strong>Beat 1 (批判视角)：</strong>自约束的威力来自“多视角 RGB 一致性 $\to$ TSDF 全局滤波”的正反馈；但当深度渲染本身系统性失效（镜面反射、极稀疏视角）时，正反馈也可能放大初始误差。</p>
+              <p><strong>Beat 2 (完成闭环)：</strong>按 <code>G</code> 或底部导航栏可随时跳回任一 Slide 重温对应公式与动画；按 <code>T</code> 可记录你在任意一页的新疑问发给我继续深挖！</p>
+            </div>
+            <div class="quote-bar">
+              <strong>原文结语 (Sec. 6, p. 8)：</strong><em>“We show that a self-constrained prior can be easily obtained by fusing rendered depth images without other information... periodically update the prior also helps stabilize the optimization.”</em>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="btnPrev">← 上一步</button>
+    <span id="slideCounter">1 / 10</span>
+    <div class="beat-dots" id="beatDots"></div>
+    <button class="nav-btn" id="btnReplay">↻ 重播</button>
+    <button class="nav-btn" id="btnNotes">✎ 反馈</button>
+    <button class="nav-btn" id="btnNext">下一步 →</button>
+  </div>
+
+  <aside class="notes-drawer" id="notesDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:14px;">迭代反馈笔记</strong>
+      <button class="nav-btn" id="btnCloseNotes">✕</button>
+    </div>
+    <textarea id="notesText" placeholder="按 T 自动插入 [Slide X · Beat Y] 定位..."></textarea>
+    <div class="notes-actions">
+      <button class="primary" id="btnCapture">+ 捕获当前页 (T)</button>
+      <button id="btnCopyNotes">复制全部</button>
+    </div>
+  </aside>
+
+  <script src="./deck-engine.js"></script>
+  <script>
+    const ink = () => PaperDeck.isLight() ? '#0f172a' : '#e6edf3';
+    const muted = () => PaperDeck.isLight() ? '#475569' : '#8b949e';
+    const cardBg = () => PaperDeck.isLight() ? 'rgba(255,255,255,0.88)' : 'rgba(22,27,34,0.86)';
+
+    // SLIDE 1: Implicit NeRF vs Explicit 3DGS with Floaters
+    const s1Orbit = PaperDeck.createOrbit3D(document.getElementById('canvas-s1'), {
+      yaw: -0.5, pitch: 0.35, dist: 5.4, fov: 360, autoSpin: 0.32
+    });
+    const s1SurfacePts = [];
+    for (let i = 0; i < 24; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / 24);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      s1SurfacePts.push([
+        0.92 * Math.sin(phi) * Math.cos(theta),
+        0.92 * Math.cos(phi),
+        0.92 * Math.sin(phi) * Math.sin(theta)
+      ]);
+    }
+    const s1Floaters = [
+      [1.45, 0.55, 0.45], [-1.38, 0.68, -0.32], [0.42, 1.42, -0.58],
+      [-0.55, -1.35, 0.65], [1.22, -0.78, -0.62], [-1.18, -0.35, 0.98],
+      [0.25, 0.38, 0.25], [-0.32, -0.22, -0.28]
+    ];
+
+    PaperDeck.register('s1', {
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s1'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+        s1Orbit.step(dt);
+
+        const midX = w * 0.5;
+        ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.1)';
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(midX, 24); ctx.lineTo(midX, h - 24); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#bc8cff';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Implicit 隐式表示 (NeRF / NeuS)', w * 0.25, 34);
+        ctx.fillStyle = muted();
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillText('没有存几何点！表面藏在神经网络 F_θ(x) 里', w * 0.25, 54);
+
+        const lx = w * 0.25, ly = h * 0.54;
+        const rad = Math.min(w * 0.16, h * 0.27);
+        const grad = ctx.createRadialGradient(lx, ly, rad * 0.1, lx, ly, rad * 1.25);
+        grad.addColorStop(0, 'rgba(188, 140, 255, 0.32)');
+        grad.addColorStop(0.65, 'rgba(188, 140, 255, 0.10)');
+        grad.addColorStop(1, 'rgba(188, 140, 255, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(lx, ly, rad * 1.25, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = 'rgba(188,140,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.arc(lx, ly, rad * 0.72, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const camX = lx - rad * 1.45, camY = ly + rad * 0.7;
+        const endX = lx + rad * 1.15, endY = ly - rad * 0.55;
+        ctx.strokeStyle = '#f2c94c';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(camX, camY); ctx.lineTo(endX, endY); ctx.stroke();
+        ctx.fillStyle = '#f2c94c';
+        ctx.beginPath(); ctx.arc(camX, camY, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('Camera', camX, camY + 16);
+
+        const activeSample = Math.floor((t * 3.5) % 8);
+        for (let k = 1; k <= 8; k++) {
+          const u = k / 9;
+          const sx = camX + (endX - camX) * u;
+          const sy = camY + (endY - camY) * u;
+          const onSurf = (k === 3 || k === 6);
+          ctx.fillStyle = (k - 1 === activeSample) ? '#f2c94c' : (onSurf ? '#2ec4b6' : '#bc8cff');
+          ctx.beginPath(); ctx.arc(sx, sy, (k - 1 === activeSample) ? 6 : 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const bx = lx - 66, by = ly + rad * 0.88;
+        ctx.fillStyle = cardBg();
+        ctx.strokeStyle = '#bc8cff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, 132, 34, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink();
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.fillText('MLP F_θ(x) → (σ, c)', lx, by + 21);
+
+        ctx.fillStyle = '#58a6ff';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.fillText('Explicit 显式表示 (3DGS)', w * 0.75, 34);
+        ctx.fillStyle = muted();
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillText(b >= 2 ? '痛点：红球漂浮在表面内外，却能凑出 2D RGB' : '直接存储可枚举、可移动的 3D 高斯椭球', w * 0.75, 54);
+
+        const rightW = w * 0.5;
+        ctx.save();
+        ctx.translate(midX, 0);
+        ctx.strokeStyle = 'rgba(46, 196, 182, 0.25)';
+        ctx.lineWidth = 1.2;
+        for (let ring = 0; ring < 3; ring++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 36; i++) {
+            const a = (i / 36) * Math.PI * 2;
+            const pt3 = ring === 0 ? [0.92 * Math.cos(a), 0.92 * Math.sin(a), 0]
+                      : ring === 1 ? [0.92 * Math.cos(a), 0, 0.92 * Math.sin(a)]
+                      : [0, 0.92 * Math.cos(a), 0.92 * Math.sin(a)];
+            const p = s1Orbit.project(pt3, rightW, h, 22);
+            i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+
+        const items = [];
+        if (b >= 1) {
+          s1SurfacePts.forEach(pt => {
+            const p = s1Orbit.project(pt, rightW, h, 22);
+            items.push({ pt, p, floater: false });
+          });
+        }
+        if (b >= 2) {
+          s1Floaters.forEach((pt, idx) => {
+            const wobble = Math.sin(t * 2.1 + idx) * 0.08;
+            const wp = [pt[0] + wobble, pt[1] - wobble, pt[2]];
+            const p = s1Orbit.project(wp, rightW, h, 22);
+            items.push({ pt: wp, p, floater: true });
+          });
+        }
+        items.sort((a, c) => a.p.z - c.p.z);
+        items.forEach(it => {
+          const rx = (it.floater ? 0.16 : 0.13) * it.p.scale;
+          const ry = (it.floater ? 0.11 : 0.08) * it.p.scale;
+          ctx.save();
+          ctx.translate(it.p.x, it.p.y);
+          ctx.rotate(it.floater ? 0.5 : -0.3);
+          ctx.fillStyle = it.floater ? 'rgba(255, 107, 107, 0.72)' : 'rgba(88, 166, 255, 0.58)';
+          ctx.strokeStyle = it.floater ? '#ff6b6b' : '#58a6ff';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+    });
+
+    // SLIDE 3: Bootstrapping Loop & Coarse-to-Fine Schedule
+    const s3Slider = document.getElementById('s3-iter');
+    const s3Val = document.getElementById('s3-iter-val');
+    s3Slider.addEventListener('input', () => {
+      s3Val.textContent = Number(s3Slider.value).toLocaleString();
+    });
+    const s3Seeds = [];
+    for (let i = 0; i < 42; i++) {
+      const u = (i + 0.5) / 42;
+      const offset = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const signed = (offset - Math.floor(offset)) * 2 - 1;
+      s3Seeds.push({ u, err0: signed * 78 });
+    }
+
+    PaperDeck.register('s3', {
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s3'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+
+        const iter = Number(s3Slider.value);
+        const prog = iter / 30000;
+        const sigma = iter < 5000 ? 1.0 : iter < 15000 ? 0.5 : 0.25;
+        const bandPx = sigma * Math.min(72, h * 0.20);
+
+        const camY = 54;
+        const cams = [w * 0.22, w * 0.50, w * 0.78];
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        cams.forEach((cx, idx) => {
+          ctx.fillStyle = '#58a6ff';
+          ctx.beginPath(); ctx.roundRect(cx - 48, camY - 14, 96, 26, 6); ctx.fill();
+          ctx.fillStyle = '#0d1117';
+          ctx.fillText(`真值图 v_${idx + 1}`, cx, camY + 4);
+          ctx.strokeStyle = 'rgba(88, 166, 255, 0.22)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(cx, camY + 12); ctx.lineTo(w * 0.5 + (idx - 1) * 90, h * 0.62); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        const xL = w * 0.12, xR = w * 0.88, baseY = h * 0.64;
+        const surfY = (u) => baseY - Math.sin(u * Math.PI * 1.4 + 0.3) * Math.min(48, h * 0.14);
+
+        if (iter >= 5000 || b >= 1) {
+          ctx.fillStyle = 'rgba(188, 140, 255, 0.13)';
+          ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const u = i / 60, x = xL + (xR - xL) * u;
+            const y = surfY(u) - bandPx;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          for (let i = 60; i >= 0; i--) {
+            const u = i / 60, x = xL + (xR - xL) * u;
+            const y = surfY(u) + bandPx;
+            ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(188, 140, 255, 0.65)';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.5;
+          [-1, 1].forEach(sign => {
+            ctx.beginPath();
+            for (let i = 0; i <= 60; i++) {
+              const u = i / 60, x = xL + (xR - xL) * u;
+              const y = surfY(u) + sign * bandPx;
+              i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+        }
+
+        ctx.strokeStyle = '#2ec4b6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const u = i / 60, x = xL + (xR - xL) * u, y = surfY(u);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        s3Seeds.forEach(g => {
+          const x = xL + (xR - xL) * g.u;
+          const shrink = Math.max(0.06, 1 - prog * 1.05);
+          const curErr = g.err0 * shrink;
+          const outside = Math.abs(curErr) > bandPx && iter >= 5000;
+          if (outside && iter >= 15000) return;
+          const y = surfY(g.u) + curErr;
+          ctx.fillStyle = outside ? '#ff6b6b' : (Math.abs(curErr) < bandPx * 0.35 ? '#2ec4b6' : '#f2c94c');
+          ctx.globalAlpha = outside ? 0.55 : 0.9;
+          ctx.beginPath(); ctx.arc(x, y, outside ? 4.5 : 5.2, 0, Math.PI * 2); ctx.fill();
+          if (outside) {
+            ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x + 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.stroke();
+          }
+        });
+        ctx.globalAlpha = 1;
+
+        const stageText = iter < 5000
+          ? '阶段 0 (0–5k): 仅 RGB + 多视角预热，建立粗轮廓（暂不加 TSDF 强约束）'
+          : iter < 10000
+          ? '阶段 1 (5k–10k): 首次融合 TSDF f⁰ (宽带 σ=1.0)，温和清理明显浮游点'
+          : iter < 20000
+          ? `阶段 2 (10k–20k): 开启 L_SCP 不透明度约束，每 5k 步更新 f^t 并收紧 σ=${sigma}`
+          : '阶段 3 (20k–30k): 窄带 σ=0.25 精雕细琢，高斯紧贴真实表面！';
+
+        ctx.fillStyle = cardBg();
+        ctx.strokeStyle = 'rgba(46,196,182,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(w * 0.10, h - 44, w * 0.80, 32, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink();
+        ctx.font = '600 12.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(stageText, w * 0.5, h - 24);
+      }
+    });
+
+    // SLIDE 4: Full 3D Correspondence Simulation (Step 0: 3DGS Ray Depth -> Step 1: 3D Voxel Lookup -> Step 2-3: Multi-View Vote)
+    const s4Orbit = PaperDeck.createOrbit3D(document.getElementById('canvas-s4'), {
+      yaw: -0.48, pitch: 0.32, dist: 6.2, fov: 390, autoSpin: 0.14
+    });
+    const s4ZvSlider = document.getElementById('s4-zv');
+    const s4ZvVal = document.getElementById('s4-zv-val');
+    const s4SigmaSlider = document.getElementById('s4-sigma');
+    const s4SigmaVal = document.getElementById('s4-sigma-val');
+    s4ZvSlider.addEventListener('input', () => { s4ZvVal.textContent = Number(s4ZvSlider.value).toFixed(1) + 'm'; });
+    s4SigmaSlider.addEventListener('input', () => { s4SigmaVal.textContent = Number(s4SigmaSlider.value).toFixed(1) + 'm'; });
+
+    PaperDeck.register('s4', {
+      render(dt, t, b) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s4'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+        s4Orbit.step(dt);
+
+        const zvMeters = Number(s4ZvSlider.value);      // 2.2m .. 7.0m
+        const sigmaMeters = Number(s4SigmaSlider.value); // 0.5m .. 2.5m
+        const dSurfMeters = 5.0;                         // 3DGS rendered surface hit at 5.0m
+        const rawSdf = dSurfMeters - zvMeters;
+        const tsdfVal = Math.max(-1, Math.min(1, rawSdf / sigmaMeters));
+
+        // 3D coordinate mapping: Camera p1 at (-2.4, 0, 0), ray goes along +X to surface at x = +0.6 (representing 5.0m)
+        const cam1 = [-2.4, 0, 0];
+        const depthToX = (m) => -2.4 + (m / 5.0) * 3.0; // 0m -> -2.4, 5.0m -> +0.6, 7.0m -> +1.8
+        const surfX3 = depthToX(dSurfMeters); // +0.6
+        const voxX3 = depthToX(zvMeters);
+        const voxPt = [voxX3, 0, 0];
+        const surfPt = [surfX3, 0, 0];
+
+        // 1) Draw 3D Object Surface Patch (curved sheet of 3D Gaussians at x ≈ surfX3)
+        ctx.strokeStyle = 'rgba(46, 196, 182, 0.45)';
+        ctx.lineWidth = 1.4;
+        for (let iz = -2; iz <= 2; iz++) {
+          ctx.beginPath();
+          for (let iy = -10; iy <= 10; iy++) {
+            const yy = iy * 0.12, zz = iz * 0.42;
+            const xx = surfX3 + 0.18 * (yy * yy + zz * zz * 0.4);
+            const p = s4Orbit.project([xx, yy, zz], w, h, 18);
+            iy === -10 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+        // Surface 3D Gaussians
+        for (let iy = -2; iy <= 2; iy++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const yy = iy * 0.45, zz = iz * 0.52;
+            const xx = surfX3 + 0.18 * (yy * yy + zz * zz * 0.4);
+            const p = s4Orbit.project([xx, yy, zz], w, h, 18);
+            ctx.fillStyle = 'rgba(46, 196, 182, 0.35)';
+            ctx.strokeStyle = '#2ec4b6';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.14 * p.scale, 0.22 * p.scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        }
+
+        // 2) Draw Camera p1 + 2D Image Plane (with pixel (u,v))
+        const pCam1 = s4Orbit.project(cam1, w, h, 18);
+        const imgX = -1.65;
+        const imgCorners = [
+          [imgX, -0.52, -0.52], [imgX, 0.52, -0.52], [imgX, 0.52, 0.52], [imgX, -0.52, 0.52]
+        ].map(c => s4Orbit.project(c, w, h, 18));
+        ctx.fillStyle = 'rgba(88, 166, 255, 0.14)';
+        ctx.strokeStyle = '#58a6ff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        imgCorners.forEach((c, idx) => idx === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y));
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        imgCorners.forEach(c => {
+          ctx.strokeStyle = 'rgba(88,166,255,0.28)';
+          ctx.beginPath(); ctx.moveTo(pCam1.x, pCam1.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+        });
+        ctx.fillStyle = '#58a6ff';
+        ctx.beginPath(); ctx.arc(pCam1.x, pCam1.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('相机 p₁', pCam1.x, pCam1.y - 14);
+
+        // Pixel (u,v) on image plane
+        const pUV = s4Orbit.project([imgX, 0, 0], w, h, 18);
+        ctx.fillStyle = '#f2c94c';
+        ctx.beginPath(); ctx.arc(pUV.x, pUV.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f2c94c'; ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillText('像素 (u,v)', pUV.x, pUV.y - 12);
+
+        // Step 0 Laser Ray from Camera p1 -> Surface hit (d'_1(u,v) = 5.0m)
+        const pSurf = s4Orbit.project(surfPt, w, h, 18);
+        ctx.strokeStyle = '#58a6ff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(pCam1.x, pCam1.y); ctx.lineTo(pSurf.x, pSurf.y); ctx.stroke();
+        // Animated laser pulse on Beat 0
+        const pulseU = (t * 0.7) % 1;
+        const pPulse = s4Orbit.project([cam1[0] + (surfX3 - cam1[0]) * pulseU, 0, 0], w, h, 18);
+        ctx.fillStyle = '#58a6ff';
+        ctx.beginPath(); ctx.arc(pPulse.x, pPulse.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2ec4b6';
+        ctx.beginPath(); ctx.arc(pSurf.x, pSurf.y, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2ec4b6'; ctx.font = '700 11.5px Inter, sans-serif';
+        ctx.fillText("3DGS 表面 d'₁(u,v)=5.0m", pSurf.x + 12, pSurf.y - 14);
+
+        // Beat >= 1: Draw 3D World Voxel Grid Box + Selected Voxel v
+        if (b >= 1) {
+          // Outer 3D bounding box wireframe
+          const bx0 = -0.9, bx1 = 1.9, by = 1.05, bz = 0.95;
+          const bVerts = [
+            [bx0,-by,-bz],[bx1,-by,-bz],[bx1,by,-bz],[bx0,by,-bz],
+            [bx0,-by, bz],[bx1,-by, bz],[bx1,by, bz],[bx0,by, bz]
+          ].map(v => s4Orbit.project(v, w, h, 18));
+          const bEdges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+          ctx.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.18)' : 'rgba(188,140,255,0.25)';
+          ctx.lineWidth = 1.1;
+          bEdges.forEach(([i, j]) => {
+            ctx.beginPath(); ctx.moveTo(bVerts[i].x, bVerts[i].y); ctx.lineTo(bVerts[j].x, bVerts[j].y); ctx.stroke();
+          });
+
+          // Draw selected 3D voxel cube around voxPt
+          const hs = 0.22;
+          const vVerts = [
+            [voxX3-hs,-hs,-hs],[voxX3+hs,-hs,-hs],[voxX3+hs,hs,-hs],[voxX3-hs,hs,-hs],
+            [voxX3-hs,-hs, hs],[voxX3+hs,-hs, hs],[voxX3+hs,hs, hs],[voxX3-hs,hs, hs]
+          ].map(v => s4Orbit.project(v, w, h, 18));
+          const vColor = Math.abs(tsdfVal) >= 0.999 ? '#ff6b6b' : (rawSdf >= 0 ? '#f2c94c' : '#bc8cff');
+          ctx.strokeStyle = vColor; ctx.lineWidth = 2.2;
+          bEdges.forEach(([i, j]) => {
+            ctx.beginPath(); ctx.moveTo(vVerts[i].x, vVerts[i].y); ctx.lineTo(vVerts[j].x, vVerts[j].y); ctx.stroke();
+          });
+          const pVox = s4Orbit.project(voxPt, w, h, 18);
+          ctx.fillStyle = vColor;
+          ctx.beginPath(); ctx.arc(pVox.x, pVox.y, 6, 0, Math.PI * 2); ctx.fill();
+
+          // Highlight z_v segment (Camera -> Voxel v) and (d'_1 - z_v) segment (Voxel v -> Surface)
+          ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(pCam1.x, pCam1.y); ctx.lineTo(pVox.x, pVox.y); ctx.stroke();
+          ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(pVox.x, pVox.y); ctx.lineTo(pSurf.x, pSurf.y); ctx.stroke();
+
+          ctx.fillStyle = vColor; ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`待测体素 v (z_v=${zvMeters.toFixed(1)}m)`, pVox.x, pVox.y + 24);
+        }
+
+        // Beat >= 2: Truncation Band Planes [surfX - sigma, surfX + sigma]
+        if (b >= 2) {
+          const sigDx = (sigmaMeters / 5.0) * 3.0;
+          ctx.strokeStyle = 'rgba(188, 140, 255, 0.72)';
+          ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+          [-1, 1].forEach(sign => {
+            const px = surfX3 + sign * sigDx;
+            const ring = [
+              [px,-0.9,-0.8],[px,0.9,-0.8],[px,0.9,0.8],[px,-0.9,0.8]
+            ].map(v => s4Orbit.project(v, w, h, 18));
+            ctx.beginPath();
+            ring.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.closePath(); ctx.stroke();
+          });
+          ctx.setLineDash([]);
+        }
+
+        // Beat >= 3: Multi-camera voting on the EXACT SAME voxel v!
+        if (b >= 3) {
+          const extraCams = [
+            { pos: [-1.4, 1.55, 0.9], lbl: '相机 p₂ → 投票 tsdf₂(v)' },
+            { pos: [-1.3, -1.45, -0.8], lbl: '相机 p₃ → 投票 tsdf₃(v)' }
+          ];
+          const pVox = s4Orbit.project(voxPt, w, h, 18);
+          extraCams.forEach(ec => {
+            const pc = s4Orbit.project(ec.pos, w, h, 18);
+            ctx.strokeStyle = 'rgba(188, 140, 255, 0.78)';
+            ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(pc.x, pc.y); ctx.lineTo(pVox.x, pVox.y); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#bc8cff';
+            ctx.beginPath(); ctx.arc(pc.x, pc.y, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(ec.lbl, pc.x, pc.y - 12);
+          });
+        }
+
+        // Live Correspondence Readout HUD (bottom bar)
+        const stateTag = Math.abs(rawSdf) < 0.08 ? '刚好在表面上 (=0)'
+          : rawSdf > 0 ? '在表面前 · 空气中 (+)'
+          : '在表面后 · 物体内部 (-)';
+        const truncTag = Math.abs(tsdfVal) >= 0.999 ? ' [带外截断为 ±1 → 离群剔除区]' : ' [窄带内 · 平滑梯度]';
+        const hud = b === 0
+          ? "Step 0 (还没体素): 3DGS 射线 α-blending 撞到外层高斯 → 渲染出表面深度 d'₁(u,v) = 5.0m"
+          : `对应计算: d'₁(u,v)=5.0m − z_v=${zvMeters.toFixed(1)}m = ${rawSdf >= 0 ? '+' : ''}${rawSdf.toFixed(1)}m (${stateTag})  ⇒  tsdf₁(v) = ${tsdfVal >= 0 ? '+' : ''}${tsdfVal.toFixed(2)}${b >= 2 ? truncTag : ''}`;
+
+        ctx.fillStyle = cardBg();
+        ctx.strokeStyle = 'rgba(88,166,255,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(18, h - 42, w - 36, 32, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink();
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(hud, w * 0.5, h - 22);
+      }
+    });
+
+    // SLIDE 5: Logic-First 1D->2D->3D Derivation (left) + 3-Tab Deep Logic (right)
+    const s5Orbit = PaperDeck.createOrbit3D(document.getElementById('canvas-s5a'), {
+      yaw: -0.62, pitch: 0.36, dist: 4.5, fov: 300, autoSpin: 0.25
+    });
+    let s5Dim = '1d';
+    let s5Logic = 'osc';
+    document.querySelectorAll('#s5-dim-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s5Dim = btn.dataset.dim;
+        document.querySelectorAll('#s5-dim-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+    document.querySelectorAll('#s5-logic-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s5Logic = btn.dataset.mode;
+        document.querySelectorAll('#s5-logic-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    const cubeVerts = [
+      [-1,-1,-1], [1,-1,-1], [1,1,-1], [-1,1,-1],
+      [-1,-1, 1], [1,-1, 1], [1,1, 1], [-1,1, 1]
+    ];
+    const cubeEdges = [
+      [0,1],[1,2],[2,3],[3,0], [4,5],[5,6],[6,7],[7,4], [0,4],[1,5],[2,6],[3,7]
+    ];
+
+    PaperDeck.register('s5', {
+      render(dt, t, b) {
+        // LEFT CANVAS: 1D -> 2D -> 3D Trilinear Derivation
+        const { ctx: c1, w: w1, h: h1 } = PaperDeck.fitCanvas(document.getElementById('canvas-s5a'));
+        c1.clearRect(0, 0, w1, h1);
+        PaperDeck.drawGrid(c1, w1, h1);
+
+        const xRel = 0.3 + 0.45 * (Math.sin(t * 1.1) * 0.5 + 0.5); // 0.30..0.75
+        const yRel = 0.60;
+
+        if (s5Dim === '1d') {
+          c1.fillStyle = ink(); c1.font = '700 12.5px Inter, sans-serif'; c1.textAlign = 'left';
+          c1.fillText('1D 推导：两点加权平均 → a₀ + a₁x', 12, 26);
+          const x0 = w1 * 0.16, x1 = w1 * 0.84, cy = h1 * 0.50;
+          const v0 = 0.6, v1 = -0.4;
+          const sVal = (1 - xRel) * v0 + xRel * v1;
+          c1.strokeStyle = '#58a6ff'; c1.lineWidth = 3;
+          c1.beginPath(); c1.moveTo(x0, cy); c1.lineTo(x1, cy); c1.stroke();
+          // Endpoints
+          c1.fillStyle = '#58a6ff'; c1.beginPath(); c1.arc(x0, cy, 7, 0, Math.PI * 2); c1.fill();
+          c1.fillStyle = '#ff6b6b'; c1.beginPath(); c1.arc(x1, cy, 7, 0, Math.PI * 2); c1.fill();
+          c1.font = '700 11.5px Inter, sans-serif'; c1.textAlign = 'center';
+          c1.fillStyle = '#58a6ff'; c1.fillText('顶点 v₀ = +0.6 (x=0)', x0, cy - 16);
+          c1.fillStyle = '#ff6b6b'; c1.fillText('顶点 v₁ = -0.4 (x=1)', x1, cy - 16);
+          // GS center
+          const gx = x0 + (x1 - x0) * xRel;
+          c1.fillStyle = '#f2c94c'; c1.beginPath(); c1.arc(gx, cy, 8, 0, Math.PI * 2); c1.fill();
+          c1.fillStyle = '#f2c94c'; c1.fillText(`GS 相对位置 x_j = ${xRel.toFixed(2)}`, gx, cy + 24);
+          // Worked numeric box
+          c1.fillStyle = cardBg(); c1.strokeStyle = 'rgba(88,166,255,0.4)'; c1.lineWidth = 1.2;
+          c1.beginPath(); c1.roundRect(14, h1 - 68, w1 - 28, 56, 8); c1.fill(); c1.stroke();
+          c1.fillStyle = ink(); c1.font = '600 11.5px monospace'; c1.textAlign = 'center';
+          c1.fillText(`s = (1-${xRel.toFixed(2)})×0.6 + ${xRel.toFixed(2)}×(-0.4) = ${sVal >= 0 ? '+' : ''}${sVal.toFixed(2)}`, w1 * 0.5, h1 - 45);
+          c1.fillStyle = '#2ec4b6';
+          c1.fillText('展开即得: a₀ = v₀ = 0.6,  a₁ = v₁-v₀ = -1.0  (全是顶点值组合!)', w1 * 0.5, h1 - 24);
+        } else if (s5Dim === '2d') {
+          c1.fillStyle = ink(); c1.font = '700 12.5px Inter, sans-serif'; c1.textAlign = 'left';
+          c1.fillText('2D 推导：先沿 x 再沿 y → 为什么出现 x·y 项？', 12, 26);
+          const sq = Math.min(w1 * 0.52, h1 * 0.48, 170);
+          const sx0 = w1 * 0.5 - sq * 0.5, sy0 = h1 * 0.44 - sq * 0.5;
+          c1.strokeStyle = 'rgba(88,166,255,0.6)'; c1.lineWidth = 2;
+          c1.strokeRect(sx0, sy0, sq, sq);
+          // 4 corners
+          const pts = [[sx0, sy0+sq, 'v₀₀'], [sx0+sq, sy0+sq, 'v₁₀'], [sx0, sy0, 'v₀₁'], [sx0+sq, sy0, 'v₁₁']];
+          pts.forEach(([px, py, lb]) => {
+            c1.fillStyle = '#58a6ff'; c1.beginPath(); c1.arc(px, py, 5.5, 0, Math.PI * 2); c1.fill();
+            c1.fillStyle = ink(); c1.font = '700 11px Inter, sans-serif'; c1.textAlign = 'center';
+            c1.fillText(lb, px + (px === sx0 ? -16 : 16), py + 4);
+          });
+          // Intermediate x-interpolated points on bottom & top edges
+          const mx = sx0 + sq * xRel;
+          c1.strokeStyle = '#2ec4b6'; c1.setLineDash([4, 3]); c1.lineWidth = 2;
+          c1.beginPath(); c1.moveTo(mx, sy0 + sq); c1.lineTo(mx, sy0); c1.stroke(); c1.setLineDash([]);
+          c1.fillStyle = '#2ec4b6';
+          c1.beginPath(); c1.arc(mx, sy0 + sq, 5, 0, Math.PI * 2); c1.fill();
+          c1.beginPath(); c1.arc(mx, sy0, 5, 0, Math.PI * 2); c1.fill();
+          const my = sy0 + sq * (1 - yRel);
+          c1.fillStyle = '#f2c94c'; c1.beginPath(); c1.arc(mx, my, 7.5, 0, Math.PI * 2); c1.fill();
+          c1.fillText('μ_j (x_j, y_j)', mx + 44, my + 4);
+          // Explanation box
+          c1.fillStyle = cardBg(); c1.strokeStyle = 'rgba(242,201,76,0.4)'; c1.lineWidth = 1.2;
+          c1.beginPath(); c1.roundRect(14, h1 - 68, w1 - 28, 56, 8); c1.fill(); c1.stroke();
+          c1.fillStyle = ink(); c1.font = '600 11.5px monospace'; c1.textAlign = 'center';
+          c1.fillText('f(x,y) = (1-y)[(1-x)v₀₀ + x·v₁₀] + y[(1-x)v₀₁ + x·v₁₁]', w1 * 0.5, h1 - 45);
+          c1.fillStyle = '#f2c94c';
+          c1.fillText('括号乘开自然冒出 a₄·(x·y)，其中 a₄ = v₀₀-v₁₀-v₀₁+v₁₁！', w1 * 0.5, h1 - 24);
+        } else {
+          s5Orbit.step(dt);
+          c1.fillStyle = ink(); c1.font = '700 12.5px Inter, sans-serif'; c1.textAlign = 'left';
+          c1.fillText('3D 体素：不插值则 ±10⁻⁴ 差分=0 (拖拽可旋转)', 12, 26);
+          const projV = cubeVerts.map(v => s5Orbit.project(v, w1, h1, 14));
+          c1.strokeStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.35)' : 'rgba(88,166,255,0.45)';
+          c1.lineWidth = 1.6;
+          cubeEdges.forEach(([i, j]) => {
+            c1.beginPath(); c1.moveTo(projV[i].x, projV[i].y); c1.lineTo(projV[j].x, projV[j].y); c1.stroke();
+          });
+          projV.forEach((p, idx) => {
+            c1.fillStyle = cubeVerts[idx][0] < 0 ? '#58a6ff' : '#ff6b6b';
+            c1.beginPath(); c1.arc(p.x, p.y, 4.5, 0, Math.PI * 2); c1.fill();
+          });
+          const mu = [0.28, 0.22, -0.15];
+          const pMu = s5Orbit.project(mu, w1, h1, 14);
+          c1.fillStyle = '#f2c94c'; c1.beginPath(); c1.arc(pMu.x, pMu.y, 6.5, 0, Math.PI * 2); c1.fill();
+          const eps = 0.34;
+          [[eps,0,0],[-eps,0,0],[0,eps,0],[0,-eps,0],[0,0,eps],[0,0,-eps]].forEach(d => {
+            const q = s5Orbit.project([mu[0]+d[0], mu[1]+d[1], mu[2]+d[2]], w1, h1, 14);
+            c1.strokeStyle = '#bc8cff'; c1.lineWidth = 1.4;
+            c1.beginPath(); c1.moveTo(pMu.x, pMu.y); c1.lineTo(q.x, q.y); c1.stroke();
+            c1.fillStyle = '#bc8cff'; c1.beginPath(); c1.arc(q.x, q.y, 3, 0, Math.PI * 2); c1.fill();
+          });
+          s5Orbit.drawArrow3D(c1, mu, [-0.28, 0.12, -0.15], w1, h1, '#2ec4b6', 2.8, 14);
+          c1.fillStyle = '#2ec4b6'; c1.font = '600 11.5px Inter, sans-serif'; c1.textAlign = 'center';
+          c1.fillText('只有连续插值后，6 点有限差分才能算出非零法向梯度 ∇f^t', w1 * 0.5, h1 - 14);
+        }
+
+        // RIGHT CANVAS: 3-Tab Deep Logic
+        const { ctx: c2, w: w2, h: h2 } = PaperDeck.fitCanvas(document.getElementById('canvas-s5b'));
+        c2.clearRect(0, 0, w2, h2);
+        PaperDeck.drawGrid(c2, w2, h2);
+        const cyc = (t * 0.5) % 1;
+
+        if (s5Logic === 'osc') {
+          c2.fillStyle = ink(); c2.font = '700 12.5px Inter, sans-serif'; c2.textAlign = 'left';
+          c2.fillText('① 为什么二阶导会震荡 vs 直接覆盖为何稳？', 12, 26);
+          const surfY = h2 * 0.66, x0 = w2 * 0.12, x1 = w2 * 0.88;
+          c2.strokeStyle = '#2ec4b6'; c2.lineWidth = 2.5;
+          c2.beginPath(); c2.moveTo(x0, surfY); c2.lineTo(x1, surfY); c2.stroke();
+          // Red oscillatory curve (2nd-order backprop)
+          c2.strokeStyle = '#ff6b6b'; c2.lineWidth = 2;
+          c2.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const u = i / 80, x = x0 + (x1 - x0) * u;
+            const y = surfY - 68 * (1 - u * 0.75) + Math.sin(u * 44) * 15;
+            i === 0 ? c2.moveTo(x, y) : c2.lineTo(x, y);
+          }
+          c2.stroke();
+          // Teal clean snap curve (GSPrior)
+          c2.strokeStyle = '#2ec4b6'; c2.lineWidth = 2.6;
+          c2.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const u = i / 60, x = x0 + (x1 - x0) * u;
+            const y = u < 0.44 ? surfY - 68 + u * 20 : u < 0.48 ? surfY - 59 + ((u - 0.44) / 0.04) * 56 : surfY - 3;
+            i === 0 ? c2.moveTo(x, y) : c2.lineTo(x, y);
+          }
+          c2.stroke();
+          c2.font = '600 11.5px Inter, sans-serif'; c2.textAlign = 'left';
+          c2.fillStyle = '#ff6b6b'; c2.fillText('红线 (GS-Pull)：反传经过 Hessian ∇²f，放大噪声 + 与 RGB 梯度打架', 16, h2 - 34);
+          c2.fillStyle = '#2ec4b6'; c2.fillText('青线 (GSPrior)：密化后直接覆盖坐标一次，平时 Adam 稳健优化', 16, h2 - 14);
+        } else if (s5Logic === 'dens') {
+          c2.fillStyle = ink(); c2.font = '700 12.5px Inter, sans-serif'; c2.textAlign = 'left';
+          c2.fillText('② 完整循环：密化 → 先拉回 → 再剔除 → 颜色重适配', 12, 26);
+          const steps = [
+            { t: '1. 密化 (每100步)', d: '高梯度区 Clone/Split 生出新高斯(部分微漂)', c: '#58a6ff' },
+            { t: '2. 先拉回 (Eq. 5)', d: '窄带内 |s|<1 的高斯全拉回表面，不误杀！', c: '#2ec4b6' },
+            { t: '3. 再剔除 (|s|=1)', d: '拉完仍在带外(∇f=0 救不回)才删；缺洞由下次密化补', c: '#ff6b6b' },
+            { t: '4. 重学颜色 (100+步)', d: '站在正确表面上，Adam 用 L_RGB 重调颜色/旋转/尺度', c: '#f2c94c' }
+          ];
+          const activeStep = Math.floor(cyc * 4);
+          steps.forEach((st, idx) => {
+            const by = 52 + idx * Math.min(48, (h2 - 66) / 4);
+            const isOn = idx === activeStep;
+            c2.fillStyle = isOn ? 'rgba(46,196,182,0.16)' : cardBg();
+            c2.strokeStyle = isOn ? st.c : 'rgba(255,255,255,0.12)';
+            c2.lineWidth = isOn ? 2 : 1;
+            c2.beginPath(); c2.roundRect(14, by, w2 - 28, 38, 8); c2.fill(); c2.stroke();
+            c2.fillStyle = st.c; c2.font = '700 11.5px Inter, sans-serif'; c2.textAlign = 'left';
+            c2.fillText(st.t, 24, by + 16);
+            c2.fillStyle = ink(); c2.font = '500 11px Inter, sans-serif';
+            c2.fillText(st.d, 24, by + 31);
+          });
+        } else {
+          c2.fillStyle = ink(); c2.font = '700 12.5px Inter, sans-serif'; c2.textAlign = 'left';
+          c2.fillText('③ 多视角为何不存在“表面外→表面上”的等价轨迹？', 12, 26);
+          const sy = h2 * 0.72, cx = w2 * 0.5;
+          // Surface line
+          c2.strokeStyle = '#2ec4b6'; c2.lineWidth = 3;
+          c2.beginPath(); c2.moveTo(24, sy); c2.lineTo(w2 - 24, sy); c2.stroke();
+          // Floating Gaussian Q
+          const qx = cx, qy = sy - 68;
+          // Two cameras C1, C2
+          const c1x = w2 * 0.18, c1y = 58, c2x = w2 * 0.82, c2y = 58;
+          // Intersections P1, P2 on surface
+          const p1x = c1x + (qx - c1x) * ((sy - c1y) / (qy - c1y));
+          const p2x = c2x + (qx - c2x) * ((sy - c2y) / (qy - c2y));
+          // Rays
+          c2.strokeStyle = '#58a6ff'; c2.lineWidth = 2;
+          c2.beginPath(); c2.moveTo(c1x, c1y); c2.lineTo(p1x, sy); c2.stroke();
+          c2.strokeStyle = '#bc8cff';
+          c2.beginPath(); c2.moveTo(c2x, c2y); c2.lineTo(p2x, sy); c2.stroke();
+          // Normal drop P_perp (Eq. 5)
+          c2.strokeStyle = '#2ec4b6'; c2.setLineDash([4, 3]); c2.lineWidth = 2.2;
+          c2.beginPath(); c2.moveTo(qx, qy); c2.lineTo(qx, sy); c2.stroke(); c2.setLineDash([]);
+          // Points
+          [[c1x,c1y,'#58a6ff','相机 C₁'],[c2x,c2y,'#bc8cff','相机 C₂'],[qx,qy,'#ff6b6b','漂浮高斯'],[p1x,sy,'#58a6ff','P₁ (C₁等价点)'],[p2x,sy,'#bc8cff','P₂ (C₂等价点)'],[qx,sy,'#2ec4b6','P⊥ (Eq.5)']].forEach(([px,py,col,lb]) => {
+            c2.fillStyle = col; c2.beginPath(); c2.arc(px, py, 5.5, 0, Math.PI * 2); c2.fill();
+            c2.font = '700 10.5px Inter, sans-serif'; c2.textAlign = 'center';
+            c2.fillText(lb, px, py + (py === sy ? 16 : -10));
+          });
+          c2.fillStyle = '#f2c94c'; c2.font = '600 11.5px Inter, sans-serif'; c2.textAlign = 'center';
+          c2.fillText('P₁ ≠ P₂！1 个高斯不可能同时落两处 → 只能推到 P⊥ 再由 Adam 重配颜色', cx, h2 - 12);
+        }
+      }
+    });
+
+    // SLIDE 6: Opacity Control L_SCP + Threshold delta^t + Weight Curve
+    const s6Slider = document.getElementById('s6-delta');
+    const s6Val = document.getElementById('s6-delta-val');
+    s6Slider.addEventListener('input', () => {
+      const v = Number(s6Slider.value);
+      s6Val.textContent = v.toFixed(2) + (Math.abs(v - 0.3) < 0.01 ? ' (论文默认)' : '');
+    });
+
+    PaperDeck.register('s6', {
+      render() {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s6'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+
+        const delta = Number(s6Slider.value);
+        const lx0 = 40, lx1 = w * 0.56, lyMid = h * 0.54, scaleY = Math.min(95, h * 0.30);
+
+        const drawBandRect = (sMin, sMax, color) => {
+          const yTop = lyMid - sMax * scaleY;
+          const yBot = lyMid - sMin * scaleY;
+          ctx.fillStyle = color;
+          ctx.fillRect(lx0, yTop, lx1 - lx0, yBot - yTop);
+        };
+        drawBandRect(-delta, delta, 'rgba(46, 196, 182, 0.20)');
+        drawBandRect(delta, 1.0, 'rgba(242, 201, 76, 0.14)');
+        drawBandRect(-1.0, -delta, 'rgba(242, 201, 76, 0.14)');
+        drawBandRect(1.0, 1.32, 'rgba(255, 107, 107, 0.14)');
+        drawBandRect(-1.32, -1.0, 'rgba(255, 107, 107, 0.14)');
+
+        ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(lx0, lyMid); ctx.lineTo(lx1, lyMid); ctx.stroke();
+
+        ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#f2c94c';
+        [-delta, delta].forEach(s => {
+          const y = lyMid - s * scaleY;
+          ctx.beginPath(); ctx.moveTo(lx0, y); ctx.lineTo(lx1, y); ctx.stroke();
+        });
+        ctx.strokeStyle = '#ff6b6b';
+        [-1, 1].forEach(s => {
+          const y = lyMid - s * scaleY;
+          ctx.beginPath(); ctx.moveTo(lx0, y); ctx.lineTo(lx1, y); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        ctx.font = '700 11.5px Inter, sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#2ec4b6'; ctx.fillText(`N_on (|s| ≤ ${delta.toFixed(2)}): o → 1`, lx0 + 8, lyMid - 6);
+        ctx.fillStyle = '#f2c94c'; ctx.fillText(`N_off (${delta.toFixed(2)} < |s| ≤ 1): o → 0`, lx0 + 8, lyMid - (delta + 1) * 0.5 * scaleY + 4);
+        ctx.fillStyle = '#ff6b6b'; ctx.fillText('带外 (|s| = 1): 直接删除离群高斯 ✕', lx0 + 8, lyMid - 1.16 * scaleY + 4);
+
+        const samples = [-1.18, -0.78, -0.45, -0.18, 0.06, 0.24, 0.58, 0.85, 1.15];
+        samples.forEach((s, idx) => {
+          const gx = lx0 + 185 + ((idx * 37) % Math.max(80, (lx1 - lx0 - 210)));
+          const gy = lyMid - s * scaleY;
+          const absS = Math.abs(s);
+          if (absS >= 1.0) {
+            ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(gx-6, gy-6); ctx.lineTo(gx+6, gy+6); ctx.moveTo(gx+6, gy-6); ctx.lineTo(gx-6, gy+6); ctx.stroke();
+          } else if (absS <= delta) {
+            ctx.fillStyle = '#2ec4b6';
+            ctx.beginPath(); ctx.arc(gx, gy, 7.5, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(242, 201, 76, 0.32)';
+            ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(gx, gy, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        });
+
+        const rx0 = w * 0.63, rx1 = w - 34, ryBot = h * 0.78, ryTop = h * 0.26;
+        ctx.strokeStyle = muted(); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(rx0, ryTop); ctx.lineTo(rx0, ryBot); ctx.lineTo(rx1, ryBot); ctx.stroke();
+
+        ctx.fillStyle = ink(); ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('距离权重曲线 ε_j = 1 / (1 + |s_j|)²', (rx0 + rx1) * 0.5, ryTop - 12);
+
+        ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const s = i / 50;
+          const eps = 1 / ((1 + s) * (1 + s));
+          const px = rx0 + s * (rx1 - rx0);
+          const py = ryBot - eps * (ryBot - ryTop);
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const dx = rx0 + delta * (rx1 - rx0);
+        ctx.strokeStyle = '#2ec4b6'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(dx, ryTop); ctx.lineTo(dx, ryBot); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#2ec4b6'; ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText(`δ^t=${delta.toFixed(2)}`, dx, ryBot + 16);
+        ctx.fillStyle = muted();
+        ctx.fillText('|s|=0 (ε=1.0)', rx0 + 28, ryTop + 12);
+        ctx.fillText('|s|=1 (ε=0.25)', rx1 - 36, ryBot - 0.25 * (ryBot - ryTop) - 10);
+      }
+    });
+
+    // SLIDE 7: Interactive 5-Loss Inspector
+    let s7Active = 'rgb';
+    const s7Data = {
+      rgb: {
+        title: '1. $L_{\\mathrm{RGB}}$ — 颜色 + 结构 + 跨视角光度 (权重 1.0)',
+        eq: '$$L_{\\mathrm{RGB}} = (1-\\beta)L_{\\mathrm{MAE}}(v_{\\mathrm{gt}},v_{\\mathrm{pred}}) + \\beta L_{\\mathrm{SSIM}} + (1 - L_{\\mathrm{NCC}}(v_r(\\mathbf{h}_r), v_n(\\mathbf{H}_{rm}\\mathbf{h}_r)))$$',
+        points: [
+          '<strong>严格对应关系：</strong>$v_{\\mathrm{gt}}$ 是相机真实照片，$v_{\\mathrm{pred}}$ 是 3DGS 渲染图；$\\mathbf{h}_r$ 是参考视角 $r$ 的像素坐标，$\\mathbf{H}_{rm}\\mathbf{h}_r$ 是按估计的 3D 平面把它投到邻近视角 $m$ 得到的对应像素。',
+          '<strong>具体数值例子：</strong>若某像素真值亮度 $0.80$、渲染 $0.75$，则 $L_{\\mathrm{MAE}}=0.05$；把 $r$ 视角小块经 $\\mathbf{H}_{rm}$ 投到 $m$ 视角后纹理相关系数 $L_{\\mathrm{NCC}}=0.96$，则 $1-L_{\\mathrm{NCC}}=0.04$（若深度估错了，投偏到背景上，$L_{\\mathrm{NCC}}$ 跌到 $0.1$，Loss 飙升到 $0.9$！）。',
+          '<strong>衡量什么：</strong>衡量“单视角长得像不像” + “换个角度看同一块表面纹理对不对得上”。'
+        ]
+      },
+      depth: {
+        title: '2. $L_{\\mathrm{Depth}}$ — 射线深度紧致度 (权重 $\\lambda_1 = 0.01$)',
+        eq: '$$L_{\\mathrm{Depth}} = \\sum_{u=0}^{U-1}\\sum_{u\'=0}^{u-1} \\omega_u \\omega_{u\'} (\\rho_u - \\rho_{u\'})^2$$',
+        points: [
+          '<strong>严格对应关系：</strong>固定<strong>同一条相机射线</strong>，遍历撞到的所有高斯对 $(u, u\')$：$\\rho_u, \\rho_{u\'}$ 是两个高斯与射线的交点深度，$\\omega_u, \\omega_{u\'}$ 是它们各自的 $\\alpha$-blending 权重。',
+          '<strong>具体数值例子：</strong>假设同一条射线撞到 2 个主要高斯（$\\omega_0=0.5, \\omega_1=0.4$）：<br>• <em>厚云雾（坏）</em>：$\\rho_0=4.8\\text{ m},\\;\\rho_1=5.2\\text{ m} \\Rightarrow 0.5\\times 0.4\\times(4.8-5.2)^2 = \\mathbf{0.032}$；<br>• <em>紧贴薄片（好）</em>：$\\rho_0=5.00\\text{ m},\\;\\rho_1=5.01\\text{ m} \\Rightarrow 0.5\\times 0.4\\times(0.01)^2 = \\mathbf{0.00002}$！',
+          '<strong>衡量什么：</strong>衡量沿同一条射线的高斯深度离散度（方差），把半透明厚云压缩成一张薄表面。'
+        ]
+      },
+      ns: {
+        title: '3. $L_{\\mathrm{NS}}$ — 单视角法线-深度一致性 (权重 $\\lambda_2 = 0.1$)',
+        eq: '$$L_{\\mathrm{NS}} = \\frac{1}{|I|}\\sum_{i\\in I} \\eta_k \\| \\mathbf{n}_i - \\mathbf{n}\'_i \\|_1, \\quad \\eta_k = (1 - \\|\\nabla I\\|)^2$$',
+        points: [
+          '<strong>严格对应关系：</strong>对像素 $i$，比较<strong>两套独立算出的法线</strong>：① $\\mathbf{n}_i$ = 高斯自带短轴朝向 $\\alpha$-blending 渲染出的法线；② $\\mathbf{n}\'_i$ = 对渲染深度图 $d\'$ 求左右/上下像素差分算出的几何法线；$\\|\\nabla I\\|$ 是真值图在该像素的颜色梯度。',
+          '<strong>具体数值例子：</strong>若 $\\mathbf{n}_i=(0,0,1)$ 而深度推算 $\\mathbf{n}\'_i=(0.2,0,0.98)$，差值 $\\|\\mathbf{n}_i-\\mathbf{n}\'_i\\|_1=0.22$。<br>• <em>平坦墙面</em>：$\\|\\nabla I\\|=0 \\Rightarrow \\eta_k=1.0$（全力惩罚 $0.22$）；<br>• <em>物体锐利边界</em>：$\\|\\nabla I\\|=0.9 \\Rightarrow \\eta_k=(1-0.9)^2=\\mathbf{0.01}$（自动降权，不把边缘抹平！）。',
+          '<strong>衡量什么：</strong>衡量“单个高斯朝向”与“周围像素深度构成的局部坡面”是否一致。'
+        ]
+      },
+      nm: {
+        title: '4. $L_{\\mathrm{NM}}$ — 跨视角单应闭环一致性 (权重 $\\lambda_3 = 0.1$)',
+        eq: '$$\\mathbf{H}_{rm} = \\mathbf{C}_m\\!\\left(\\mathbf{R}_{rm} + \\frac{\\mathbf{T}_{rm}\\mathbf{n}_r^\\top}{\\tau_r}\\right)\\!\\mathbf{C}_r^{-1}, \\quad L_{\\mathrm{NM}} = \\frac{1}{|V|}\\sum_{\\mathbf{p}_r\\in V}\\|\\mathbf{h}_r - \\mathbf{H}_{mr}\\mathbf{H}_{rm}\\mathbf{h}_r\\|_1$$',
+        points: [
+          '<strong>严格对应关系：</strong>$\\mathbf{h}_r$ 是参考视角 $r$ 的像素；$\\mathbf{H}_{rm}$ 利用视角 $r$ 估计的局部平面 $(\\mathbf{n}_r, \\tau_r)$ 把 $\\mathbf{h}_r$ 投到邻近视角 $m$；再用视角 $m$ 估计的平面经 $\\mathbf{H}_{mr}$ 投回视角 $r$。',
+          '<strong>具体数值例子：</strong>从视角 $r$ 像素 $\\mathbf{h}_r=(100,100)$ 出发 $\\xrightarrow{\\mathbf{H}_{rm}}$ 视角 $m$ 落在 $(124,98)$ $\\xrightarrow{\\mathbf{H}_{mr}}$ 投回视角 $r$：<br>• 若两视角几何一致，回落到 $(100,100) \\Rightarrow L_{\\mathrm{NM}}=\\mathbf{0\\text{ px}}$；<br>• 若深度/法线有偏差，回落到 $(103,101) \\Rightarrow |100-103|+|100-101|=\\mathbf{4\\text{ px}}$！',
+          '<strong>衡量什么：</strong>衡量“参考视角与邻近视角对同一 3D 局部平面的几何估计是否自洽”。'
+        ]
+      },
+      scp: {
+        title: '5. $L_{\\mathrm{SCP}}$ — 本文 TSDF 自约束不透明度 (权重 $\\lambda_4 = 0.01$)',
+        eq: '$$L_{\\mathrm{SCP}} = \\frac{1}{M}\\!\\left(\\sum_{g_k\\in\\mathcal{N}_{\\mathrm{on}}} \\varepsilon_k(o_k-1)^2 + \\sum_{g_{k\'}\\in\\mathcal{N}_{\\mathrm{off}}} \\varepsilon_{k\'} o_{k\'}^2\\right), \\quad \\varepsilon_j=\\frac{1}{(1+|s_j|)^2}$$',
+        points: [
+          '<strong>严格对应关系：</strong>遍历全部 $M$ 个 3D 高斯，用 Slide 5 插值出的标量 $s_j=f^t(\\boldsymbol{\\mu}_j)$ 查归属：$|s_k|\\le 0.3$ 归入表面组 $\\mathcal{N}_{\\mathrm{on}}$；$0.3\\lt|s_{k\'}|\\le 1$ 归入偏离组 $\\mathcal{N}_{\\mathrm{off}}$；$o_j\\in[0,1]$ 为该高斯的可学习不透明度。',
+          '<strong>具体数值例子：</strong><br>• <em>表面高斯</em> $s_k=0.1, o_k=0.6$：$\\varepsilon_k=1/1.1^2=0.83$，惩罚 $0.83\\times(0.6-1)^2=\\mathbf{0.133}$（推向 $o_k\\to 1$）；<br>• <em>漂浮高斯</em> $s_{k\'}=0.7, o_{k\'}=0.6$：$\\varepsilon_{k\'}=1/1.7^2=0.35$，惩罚 $0.35\\times 0.6^2=\\mathbf{0.126}$（推向 $o_{k\'}\\to 0$）。',
+          '<strong>衡量什么：</strong>衡量“高斯的不透明度是否与它在 3D TSDF 场中距离表面的远近匹配”——<strong>本文唯一原创 Loss</strong>。'
+        ]
+      }
+    };
+
+    function renderS7Detail() {
+      const d = s7Data[s7Active];
+      const el = document.getElementById('s7-detail');
+      el.innerHTML = `<h4>${d.title}</h4><div style="margin:6px 0;">${d.eq}</div><ul>${d.points.map(p => `<li>${p}</li>`).join('')}</ul>`;
+      if (window.renderMathInElement) {
+        window.renderMathInElement(el, {
+          delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+          throwOnError: false
+        });
+      }
+    }
+    document.querySelectorAll('#s7-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s7Active = btn.dataset.loss;
+        document.querySelectorAll('#s7-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderS7Detail();
+      });
+    });
+
+    PaperDeck.register('s7', {
+      onBeat() { renderS7Detail(); },
+      render(dt, t) {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s7'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+        const cy = h * 0.56, cx = w * 0.5;
+        const p = (Math.sin(t * 1.8) * 0.5 + 0.5);
+
+        if (s7Active === 'rgb') {
+          ctx.fillStyle = 'rgba(88,166,255,0.16)'; ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(w*0.10, h*0.30, w*0.32, h*0.46, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(46,196,182,0.16)'; ctx.strokeStyle = '#2ec4b6';
+          ctx.beginPath(); ctx.roundRect(w*0.58, h*0.30, w*0.32, h*0.46, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = ink(); ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('渲染图 v_pred / 参考视角 r', w*0.26, h*0.27);
+          ctx.fillText('真值图 v_gt / 邻近视角 m', w*0.74, h*0.27);
+          const px1 = w*0.24, py1 = h*0.50, px2 = w*0.72, py2 = h*0.52;
+          ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2;
+          ctx.strokeRect(px1-18, py1-18, 36, 36);
+          ctx.strokeRect(px2-18, py2-18, 36, 36);
+          ctx.beginPath(); ctx.moveTo(px1+20, py1); ctx.quadraticCurveTo(cx, py1 - 45, px2-20, py2); ctx.stroke();
+          ctx.fillStyle = '#f2c94c'; ctx.fillText('MAE + SSIM + 跨视角 NCC', cx, py1 - 28);
+        } else if (s7Active === 'depth') {
+          ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(36, cy); ctx.lineTo(w - 36, cy); ctx.stroke();
+          ctx.fillStyle = '#2ec4b6'; ctx.fillRect(cx - 2, h * 0.25, 4, h * 0.62);
+          const spread = (1 - p) * (w * 0.24) + 6;
+          for (let i = -3; i <= 3; i++) {
+            const gx = cx + i * spread * 0.35;
+            ctx.fillStyle = 'rgba(242,201,76,0.75)';
+            ctx.beginPath(); ctx.arc(gx, cy + Math.sin(i * 2) * 14 * (1 - p), 9, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = ink(); ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText("L_Depth：压缩射线上的高斯深度方差 (ρ_u - ρ_u')² → 0", cx, h * 0.88);
+        } else if (s7Active === 'ns') {
+          ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(w*0.18, cy+45); ctx.quadraticCurveTo(cx, cy-25, w*0.82, cy+45); ctx.stroke();
+          const angDiff = (1 - p) * 0.72;
+          const drawVec = (ang, col, lbl) => {
+            const ex = cx + Math.sin(ang) * 85, ey = cy + 10 - Math.cos(ang) * 85;
+            ctx.strokeStyle = col; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(cx, cy + 10); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '700 12px Inter, sans-serif'; ctx.fillText(lbl, ex + (ang >= 0 ? 18 : -18), ey - 8);
+          };
+          drawVec(0, '#2ec4b6', "深度法线 n'_i");
+          drawVec(angDiff, '#bc8cff', '渲染法线 n_i');
+          ctx.fillStyle = ink(); ctx.textAlign = 'center'; ctx.fillText('L_NS：驱动渲染法线向深度梯度法线对齐', cx, h * 0.88);
+        } else if (s7Active === 'nm') {
+          const rX = w * 0.25, mX = w * 0.75, rY = cy, mY = cy - 10;
+          ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2; ctx.strokeRect(rX-55, rY-65, 110, 130);
+          ctx.strokeStyle = '#bc8cff'; ctx.strokeRect(mX-55, mY-65, 110, 130);
+          ctx.fillStyle = ink(); ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('参考视角 r', rX, rY - 76); ctx.fillText('邻近视角 m', mX, mY - 76);
+          const err = (1 - p) * 34;
+          ctx.fillStyle = '#2ec4b6'; ctx.beginPath(); ctx.arc(rX, rY, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f2c94c'; ctx.beginPath(); ctx.arc(mX, mY, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(rX + err, rY + err * 0.6, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(rX, rY); ctx.quadraticCurveTo(cx, rY - 68, mX, mY); ctx.stroke();
+          ctx.strokeStyle = '#ff6b6b';
+          ctx.beginPath(); ctx.moveTo(mX, mY); ctx.quadraticCurveTo(cx, rY + 68, rX + err, rY + err * 0.6); ctx.stroke();
+          ctx.fillStyle = '#58a6ff'; ctx.fillText('H_rm', cx, rY - 46);
+          ctx.fillStyle = '#ff6b6b'; ctx.fillText('H_mr (回投误差 → 0)', cx, rY + 58);
+        } else {
+          ctx.fillStyle = 'rgba(46,196,182,0.18)'; ctx.fillRect(40, cy - 28, w - 80, 56);
+          ctx.fillStyle = 'rgba(242,201,76,0.12)'; ctx.fillRect(40, cy - 75, w - 80, 47); ctx.fillRect(40, cy + 28, w - 80, 47);
+          ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy); ctx.stroke();
+          for (let i = 0; i < 7; i++) {
+            const gx = 75 + i * ((w - 150) / 6);
+            ctx.fillStyle = `rgba(46,196,182,${0.4 + 0.6 * p})`;
+            ctx.beginPath(); ctx.arc(gx, cy + (i % 2 ? 10 : -10), 8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(242,201,76,${0.9 - 0.75 * p})`;
+            ctx.beginPath(); ctx.arc(gx, cy + (i % 2 ? -52 : 52), 7, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = ink(); ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('L_SCP：表面高斯不透明度 → 1，偏离高斯 → 0', cx, h * 0.88);
+        }
+      }
+    });
+
+    // SLIDE 8: Interactive Metric Lab & Real Paper Tables
+    const s8Noise = document.getElementById('s8-noise');
+    const s8Bright = document.getElementById('s8-bright');
+    const gtPatch = [
+      0.18, 0.25, 0.42, 0.72, 0.85, 0.78,
+      0.22, 0.35, 0.68, 0.90, 0.82, 0.60,
+      0.20, 0.48, 0.88, 0.92, 0.65, 0.40,
+      0.15, 0.32, 0.75, 0.80, 0.48, 0.28,
+      0.12, 0.22, 0.45, 0.55, 0.35, 0.20,
+      0.10, 0.16, 0.28, 0.34, 0.24, 0.14
+    ];
+    const noisePattern = gtPatch.map((_, i) => Math.sin(i * 19.31 + 1.2));
+
+    const paperTables = {
+      nerf: `<table class="paper-tbl">
+        <tr><th>Method (NeRF-Synthetic)</th><th>$\\mathrm{CD}_{L1}(\\times 100)\\downarrow$</th><th>$\\mathrm{PSNR}\\uparrow$</th></tr>
+        <tr><td>NeuS (Implicit)</td><td>2.33</td><td>30.20</td></tr>
+        <tr><td>2DGS</td><td>2.26</td><td>33.07</td></tr>
+        <tr><td>GS-Pull</td><td>2.31</td><td>33.29</td></tr>
+        <tr><td>PGSR</td><td>2.18</td><td>34.05</td></tr>
+        <tr><td>QGS</td><td>2.04</td><td>30.41</td></tr>
+        <tr class="ours-row"><td>Ours (GSPrior)</td><td>1.87</td><td>34.21</td></tr>
+      </table>`,
+      dtu: `<table class="paper-tbl">
+        <tr><th>Method (DTU Mean)</th><th>$\\mathrm{CD}\\downarrow$</th><th>Time</th></tr>
+        <tr><td>NeuS (Implicit)</td><td>0.84</td><td>&gt;12h</td></tr>
+        <tr><td>2DGS</td><td>0.80</td><td>19.2m</td></tr>
+        <tr><td>GS-Pull</td><td>0.75</td><td>22m</td></tr>
+        <tr><td>PGSR</td><td>0.53</td><td>40m</td></tr>
+        <tr><td>QGS</td><td>0.54</td><td>48m</td></tr>
+        <tr class="ours-row"><td>Ours (GSPrior)</td><td>0.50</td><td>42m</td></tr>
+      </table>`,
+      abl: `<table class="paper-tbl">
+        <tr><th>Ablation (DTU, Tab. 5)</th><th>$\\mathrm{CD}\\downarrow$</th></tr>
+        <tr><td>w/o 自约束先验 $f^t$</td><td>0.56</td></tr>
+        <tr><td>w/o 不透明度损失 $L_{\\mathrm{SCP}}$</td><td>0.53</td></tr>
+        <tr><td>w/o 离群剔除 $f^t_{\\mathrm{remove}}$</td><td>0.53</td></tr>
+        <tr><td>w/o 坐标投影 $f^t_{\\mathrm{proj}}$</td><td>0.51</td></tr>
+        <tr><td>固定带宽 $\\sigma^t=1 / 0.5 / 0.25$</td><td>0.54 / 0.53 / 0.51</td></tr>
+        <tr class="ours-row"><td>Full (周期更新 + 收缩带宽)</td><td>0.50</td></tr>
+      </table>`
+    };
+    const s8TblWrap = document.getElementById('s8-tbl-wrap');
+    function renderS8Table(key) {
+      s8TblWrap.innerHTML = paperTables[key];
+      PaperDeck.renderMath(s8TblWrap);
+    }
+    renderS8Table('nerf');
+    document.querySelectorAll('#s8-tbl-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#s8-tbl-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderS8Table(btn.dataset.tbl);
+      });
+    });
+
+    PaperDeck.register('s8', {
+      render() {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s8'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+
+        const nAmp = Number(s8Noise.value);
+        const bGain = Number(s8Bright.value);
+        const pred = gtPatch.map((v, i) => Math.max(0, Math.min(1, v * bGain + noisePattern[i] * nAmp)));
+
+        const N = gtPatch.length;
+        let mae = 0, mse = 0, mx = 0, my = 0;
+        for (let i = 0; i < N; i++) {
+          const d = Math.abs(gtPatch[i] - pred[i]);
+          mae += d; mse += d * d; mx += gtPatch[i]; my += pred[i];
+        }
+        mae /= N; mse /= N; mx /= N; my /= N;
+        const psnr = mse < 1e-9 ? 99.9 : 10 * Math.log10(1 / mse);
+
+        let vx = 0, vy = 0, cov = 0;
+        for (let i = 0; i < N; i++) {
+          const dx = gtPatch[i] - mx, dy = pred[i] - my;
+          vx += dx * dx; vy += dy * dy; cov += dx * dy;
+        }
+        const ncc = (vx > 1e-9 && vy > 1e-9) ? cov / Math.sqrt(vx * vy) : 1;
+        vx /= N; vy /= N; cov /= N;
+        const T1 = 0.0001, T2 = 0.0009;
+        const ssim = ((2 * mx * my + T1) * (2 * cov + T2)) / ((mx * mx + my * my + T1) * (vx + vy + T2));
+
+        const box = Math.min(w * 0.25, h * 0.36, 118);
+        const cell = box / 6;
+        const py0 = 68;
+        const xs = [w * 0.06, w * 0.37, w * 0.68];
+        const titles = ['真值 Patch v_gt', '渲染 Patch v_pred', '图 6 误差图 |v_gt - v_pred|'];
+
+        titles.forEach((tt, idx) => {
+          ctx.fillStyle = ink(); ctx.font = '700 11.5px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(tt, xs[idx] + box * 0.5, py0 - 10);
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 6; c++) {
+              const k = r * 6 + c;
+              if (idx === 0) {
+                const g = Math.round(gtPatch[k] * 255);
+                ctx.fillStyle = `rgb(${g},${g},${Math.min(255, g + 25)})`;
+              } else if (idx === 1) {
+                const g = Math.round(pred[k] * 255);
+                ctx.fillStyle = `rgb(${g},${g},${Math.min(255, g + 25)})`;
+              } else {
+                const e = Math.min(1, Math.abs(gtPatch[k] - pred[k]) * 2.5);
+                ctx.fillStyle = `rgb(255, ${Math.round(245 - e * 185)}, ${Math.round(240 - e * 195)})`;
+              }
+              ctx.fillRect(xs[idx] + c * cell, py0 + r * cell, cell - 1, cell - 1);
+            }
+          }
+        });
+
+        const barY0 = py0 + box + 24;
+        const metrics = [
+          { name: 'PSNR (↑)', val: psnr > 60 ? '∞ dB' : psnr.toFixed(1) + ' dB', pct: Math.min(1, psnr / 40), col: '#58a6ff' },
+          { name: 'MAE (↓)', val: mae.toFixed(3), pct: Math.min(1, mae * 2.5), col: '#ff6b6b' },
+          { name: 'SSIM (↑)', val: ssim.toFixed(3), pct: Math.max(0, Math.min(1, ssim)), col: '#bc8cff' },
+          { name: 'NCC (↑ 光照不变!)', val: ncc.toFixed(3), pct: Math.max(0, Math.min(1, ncc)), col: '#2ec4b6' }
+        ];
+        metrics.forEach((m, i) => {
+          const y = barY0 + i * 26;
+          ctx.fillStyle = ink(); ctx.font = '600 11.5px Inter, sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(m.name, 16, y + 12);
+          const bx = w * 0.38, bw = w * 0.42;
+          ctx.fillStyle = PaperDeck.isLight() ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)';
+          ctx.beginPath(); ctx.roundRect(bx, y + 2, bw, 12, 6); ctx.fill();
+          ctx.fillStyle = m.col;
+          ctx.beginPath(); ctx.roundRect(bx, y + 2, bw * m.pct, 12, 6); ctx.fill();
+          ctx.fillStyle = m.col; ctx.font = '700 12px monospace'; ctx.textAlign = 'left';
+          ctx.fillText(m.val, bx + bw + 8, y + 12);
+        });
+      }
+    });
+
+    // SLIDE 9 (NEW): End-to-End Concrete Case Study (g_A, g_B, g_C from Iter 0 to 30,000)
+    let s9Step = 0;
+    const s9Steps = [
+      {
+        title: 'Step 1 (Iter 0–5,000)：预热与密化生出 3 个典型高斯',
+        rows: [
+          ['$g_A$ (表面好点)', '$z=5.05\\text{ m},\\; o=0.65$', '贴近真实表面 $5.0\\text{ m}$'],
+          ['$g_B$ (微漂点)', '$z=4.55\\text{ m},\\; o=0.60$', 'Split 分裂刚生出，偏离 $0.45\\text{ m}$'],
+          ['$g_C$ (远浮游点)', '$z=3.20\\text{ m},\\; o=0.55$', '飘在半空 $1.80\\text{ m}$ 外']
+        ],
+        note: '此时尚未开启 TSDF 与 $L_{\\mathrm{SCP}}$，靠多视角 $L_{\\mathrm{RGB}}+L_{\\mathrm{Depth}}+L_{\\mathrm{NS}}+L_{\\mathrm{NM}}$ 先训出粗轮廓。'
+      },
+      {
+        title: 'Step 2 (Iter 5,000)：Eq. 1 渲染深度 + Eq. 2 融合 TSDF $f^0$',
+        rows: [
+          ['渲染深度 $d\'_i(u,v)$', '$\\approx 5.00\\text{ m}$', '多视角 $\\alpha$-blending 激光测距'],
+          ['截断带宽 $\\sigma^0$', '$1.00\\text{ m}$', '窄带范围 $[4.0\\text{ m},\\; 6.0\\text{ m}]$'],
+          ['零等值面 $f^0=0$', '$5.00\\text{ m}$', '多视角平均滤平了单视角噪点']
+        ],
+        note: '先有渲染深度图，再划分 3D 世界体素并融合得到首轮宽带先验 $f^0$。'
+      },
+      {
+        title: 'Step 3：Eq. 12 三线性插值算出各自标量 $s_j$ 与梯度',
+        rows: [
+          ['$g_A$ ($5.05\\text{ m}$)', '$s_A = -0.05$', '表面核心区 ($|s_A|\\le 0.3$)'],
+          ['$g_B$ ($4.55\\text{ m}$)', '$s_B = +0.45$', '窄带偏离区，梯度 $\\nabla f^0 \\neq \\mathbf{0}$'],
+          ['$g_C$ ($3.20\\text{ m}$)', '$s_C = +1.00$', '带外截断常数区，$\\nabla f^0 = \\mathbf{0}$！']
+        ],
+        note: '只有三线性插值才能在体素内得到连续 $s_j$ 与非零 6 点有限差分梯度 $\\nabla f^0$。'
+      },
+      {
+        title: 'Step 4 (密化后)：先 Eq. 5 坐标投影拉回，再删 $|s_j|=1$',
+        rows: [
+          ['$g_A$', '$5.05 \\to 5.00\\text{ m}$', '微调紧贴零等值面'],
+          ['$g_B$ (获救!)', '$4.55 \\to 4.98\\text{ m}$', '窄带内梯度有效，一把拉回表面！'],
+          ['$g_C$ (被删 ✕)', '$3.20 \\to 3.20\\text{ m}$', '带外 $\\nabla f^0=\\mathbf{0}$ 推不动 $\\Rightarrow$ 剔除！']
+        ],
+        note: '无梯度直接覆盖坐标，彻底避免二阶导 $\\nabla^2 f$ 震荡；先拉再删，绝不误杀能救的 $g_B$！'
+      },
+      {
+        title: 'Step 5 (Iter 10k–20k)：$L_{\\mathrm{SCP}}$ + 重学颜色 + 带宽收紧',
+        rows: [
+          ['$g_A, g_B$ 不透明度', '$o_A, o_B: 0.6 \\to 0.98$', '$|s|\\le 0.3 \\Rightarrow L_{\\mathrm{SCP}}$ 推向 $1$'],
+          ['颜色与形状重适配', 'Adam 持续迭代', '站在 $5.0\\text{ m}$ 正确位置重调 $\\mathbf{c},\\mathbf{R},\\mathbf{S}$'],
+          ['周期更新 $f^t$', '$\\sigma^t: 1.0 \\to 0.5 \\to 0.25$', '每 5k 步重融更干净的深度图并收紧窄带']
+        ],
+        note: '位置先归位，外观由后续上万步 $L_{\\mathrm{RGB}}$ 自动重新配平，画质与几何双赢！'
+      },
+      {
+        title: 'Step 6 (Iter 30,000)：最终高保真表面提取',
+        rows: [
+          ['高斯分布', '$g_A, g_B$ 紧贴 $5.00\\text{ m}$', '浮游噪点 $g_C$ 已清零，表面薄如纸片'],
+          ['最终深度图', '多视角高度一致', '无浮游重影、边缘锐利'],
+          ['网格输出', 'TSDF + Marching Cubes', '输出高保真连续 3D 表面网格！']
+        ],
+        note: '完整闭环：零外部大模型、零额外神经 SDF MLP，单卡 4090 约 42 分钟完成！'
+      }
+    ];
+
+    function renderS9Detail() {
+      const d = s9Steps[s9Step];
+      const el = document.getElementById('s9case-detail');
+      el.innerHTML = `<h4>${d.title}</h4>
+        <table class="paper-tbl">
+          <tr><th>追踪对象</th><th>数值演化</th><th>物理状态 / 动作</th></tr>
+          ${d.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
+        </table>
+        <p style="margin-top:8px;color:var(--ink-muted);">${d.note}</p>`;
+      PaperDeck.renderMath(el);
+    }
+    document.querySelectorAll('#s9case-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s9Step = Number(btn.dataset.st);
+        document.querySelectorAll('#s9case-tabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderS9Detail();
+      });
+    });
+
+    PaperDeck.register('s9case', {
+      onBeat(b) {
+        s9Step = Math.min(b, 5);
+        document.querySelectorAll('#s9case-tabs .tab-btn').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.st) === s9Step));
+        renderS9Detail();
+      },
+      render() {
+        const { ctx, w, h } = PaperDeck.fitCanvas(document.getElementById('canvas-s9case'));
+        ctx.clearRect(0, 0, w, h);
+        PaperDeck.drawGrid(ctx, w, h);
+
+        // 1D depth axis from Camera (2.0m) on left to 6.5m on right, True Surface at 5.0m
+        const xL = 38, xR = w - 34, cy = h * 0.58;
+        const mToX = (m) => xL + ((m - 2.0) / 4.5) * (xR - xL);
+        const surfX = mToX(5.0);
+
+        // Draw TSDF band if step >= 1
+        if (s9Step >= 1) {
+          const sig = s9Step < 4 ? 1.0 : (s9Step === 4 ? 0.5 : 0.25);
+          const bL = mToX(5.0 - sig), bR = mToX(5.0 + sig);
+          ctx.fillStyle = 'rgba(188, 140, 255, 0.14)';
+          ctx.fillRect(bL, h * 0.26, bR - bL, h * 0.58);
+          ctx.strokeStyle = 'rgba(188, 140, 255, 0.7)';
+          ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(bL, h*0.26); ctx.lineTo(bL, h*0.84); ctx.moveTo(bR, h*0.26); ctx.lineTo(bR, h*0.84); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#bc8cff'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`TSDF 窄带 [5.0 ± ${sig.toFixed(2)}m]`, surfX, h * 0.23);
+        }
+
+        // Depth axis + Camera
+        ctx.strokeStyle = muted(); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(xL, cy); ctx.lineTo(xR, cy); ctx.stroke();
+        [2.5, 3.0, 4.0, 5.0, 6.0].forEach(m => {
+          const tx = mToX(m);
+          ctx.beginPath(); ctx.moveTo(tx, cy - 4); ctx.lineTo(tx, cy + 4); ctx.stroke();
+          ctx.fillStyle = muted(); ctx.font = '10.5px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(m.toFixed(1) + 'm', tx, cy + 18);
+        });
+
+        // True surface vertical line at 5.0m
+        ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(surfX, h * 0.26); ctx.lineTo(surfX, h * 0.84); ctx.stroke();
+        ctx.fillStyle = '#2ec4b6'; ctx.font = '700 11.5px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('表面 5.0m (f^t=0)', surfX, h * 0.88);
+
+        // Positions & opacities of g_A, g_B, g_C by step
+        const gA_z = s9Step >= 3 ? 5.00 : 5.05;
+        const gA_o = s9Step >= 4 ? 0.98 : 0.65;
+        const gB_z = s9Step >= 3 ? 4.98 : 4.55;
+        const gB_o = s9Step >= 4 ? 0.96 : 0.60;
+        const gC_alive = s9Step < 3;
+
+        // Draw arrow showing g_B being pulled on Step 3
+        if (s9Step === 3) {
+          const fx = mToX(4.55), tx = mToX(4.98);
+          ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2.4; ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(fx, cy - 38); ctx.lineTo(tx - 10, cy - 38); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#f2c94c'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('Eq. 5 拉回!', (fx + tx) * 0.5, cy - 48);
+        }
+
+        // Draw g_A
+        const ax = mToX(gA_z);
+        ctx.fillStyle = `rgba(46, 196, 182, ${gA_o})`;
+        ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ax, cy + 34, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink(); ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`g_A (${gA_z.toFixed(2)}m, o=${gA_o.toFixed(2)})`, ax, cy + 58);
+
+        // Draw g_B
+        const bx = mToX(gB_z);
+        ctx.fillStyle = `rgba(242, 201, 76, ${gB_o})`;
+        ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bx, cy - 38, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f2c94c'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`g_B (${gB_z.toFixed(2)}m, o=${gB_o.toFixed(2)})`, bx, cy - 58);
+
+        // Draw g_C (or red X when removed on step 3+)
+        const cx3 = mToX(3.20);
+        if (gC_alive) {
+          ctx.fillStyle = 'rgba(255, 107, 107, 0.55)';
+          ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx3, cy - 12, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ff6b6b'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(s9Step >= 2 ? 'g_C (s=+1.0, ∇f=0)' : 'g_C (3.20m, 浮游)', cx3, cy - 30);
+        } else {
+          ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(cx3 - 9, cy - 21); ctx.lineTo(cx3 + 9, cy - 3); ctx.moveTo(cx3 + 9, cy - 21); ctx.lineTo(cx3 - 9, cy - 3); ctx.stroke();
+          ctx.fillStyle = '#ff6b6b'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('g_C 已删除 ✕', cx3, cy - 30);
+        }
+      }
+    });
+
+    PaperDeck.init();
+    renderS7Detail();
+    renderS9Detail();
+  </script>
+</body>
+</html>

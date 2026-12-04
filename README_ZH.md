@@ -15,19 +15,19 @@
 
 ## 在线交互式 Demo 演示
 
-以 **MaGS**（*ICCV 2025 Highlight — Mesh-adsorbed Gaussian Splatting*）为例，直接体验生成的 3b1b 风格交互式动画课件：
+以 **GSPrior**（*CVPR 2026 — 3D Gaussian Splatting with Self-Constrained Priors for High Fidelity Surface Reconstruction*，arXiv:2603.19682）为例，直接体验按“第一性原理逻辑链”生成的 3b1b 交互式动画课件：
 
-- **在线演示（GitHub Pages）**：https://danicayy.github.io/3b1b_viewer/demos/mags/deck.html
+- **在线演示（GitHub Pages）**：https://danicayy.github.io/3b1b_viewer/demos/gsprior/deck.html
 - **本地一键预览**：
   ```bash
   git clone https://github.com/Danicayy/3b1b_viewer.git
   cd 3b1b_viewer
-  python3 -m http.server 8765 --directory demos/mags
+  python3 -m http.server 8765 --directory demos/gsprior
   # 浏览器打开 http://localhost:8765/deck.html
   ```
-- 仓库内同时附带第二个完整示例：**ToCo-Mesh**（`demos/toco-mesh/deck.html`，arXiv:2609.29529）。
+- 仓库内同时附带其他完整示例：**MaGS**（`demos/mags/deck.html`，ICCV 2025 Highlight）与 **ToCo-Mesh**（`demos/toco-mesh/deck.html`，arXiv:2609.29529）。
 
-> **交互提示**：在 Slide 3 / Slide 6 上可用鼠标 **360° 拖拽旋转 3D 网格与 3D 高斯椭球**；在 Slide 7 上拖动**训练步数滑块**直观观察场景收敛过程；按 **`D`** 一键切换 **3b1b 深色 / 学术浅色**配色！
+> **交互提示**：在 Slide 1 / Slide 4（TSDF 3D 对应性模拟）/ Slide 5（1D→2D→3D 三线性插值）上可 **360° 拖拽旋转 3D 场景**并实时拖动体素深度滑块；在 **Slide 9** 追踪 3 个具体高斯从 Iter 0 跑到 30,000 步；按 **`F`** 一键收起/展开公式说明栏全屏看图；按 **`D`** 切换 **3b1b 深色 / 学术浅色**配色！
 
 ---
 
